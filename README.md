@@ -8,7 +8,7 @@ ShakeCheck 가능성 검증을 위한 실행형 prototype이다.
 - privacy-preserving local proof prototype
 - rotating pseudonym, purpose-bound commitment, nullifier 모델
 - 16개 기본 시나리오 검증
-- 100년 수수료/채굴 유지 예시 보고서
+- 시스템 장기 수수료/채굴 유지 예시 보고서
 
 실행:
 

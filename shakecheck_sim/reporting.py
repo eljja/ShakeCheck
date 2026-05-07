@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .economics import FeePolicy
-from .simulator import ScenarioResult, hundred_year_projection, treasure_curve
+from .simulator import ScenarioResult, long_term_projection, treasure_curve
 
 
 def bar(value: float, *, scale: float, width: int = 20) -> str:
@@ -68,14 +68,14 @@ def render_report(results: list[ScenarioResult], *, seed: int) -> str:
                 lines.append(f"- {note}")
         lines.append("")
 
-    lines.append("## 3. 100년 유지 경제 예시")
+    lines.append("## 3. 시스템 장기 유지 경제 예시")
     lines.append("")
     lines.append("가정: 평균 결제액 15 V, 사용자당 일 1.5회 거래, 수수료 0.3% + 0.01 V.")
     lines.append("")
     lines.append("| 사용자 | 연간 거래 수 | 연간 거래액 | 수수료 pool | 이동 채굴 | 고정 node | burn |")
     lines.append("|---:|---:|---:|---:|---:|---:|---:|")
     for users in (10_000, 100_000, 1_000_000, 10_000_000, 100_000_000):
-        p = hundred_year_projection(users=users, tx_per_user_day=1.5, avg_amount=15.0, fee_policy=fee_policy)
+        p = long_term_projection(users=users, tx_per_user_day=1.5, avg_amount=15.0, fee_policy=fee_policy)
         lines.append(
             f"| {users:,} | {p['annual_tx']:,.0f} | {p['annual_volume']:,.0f} V | "
             f"{p['annual_fee']:,.0f} V | {p['mobile_mining']:,.0f} V | "

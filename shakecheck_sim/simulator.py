@@ -193,7 +193,7 @@ def simulate_many(scenarios: Iterable[Scenario], *, seed: int = 42) -> list[Scen
     return [simulate_scenario(scenario, rng=rng) for scenario in scenarios]
 
 
-def hundred_year_projection(
+def long_term_projection(
     *,
     users: int,
     tx_per_user_day: float,

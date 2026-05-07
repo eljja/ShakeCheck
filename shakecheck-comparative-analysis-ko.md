@@ -222,7 +222,7 @@ ShakeCheck가 버려야 할 것:
 
 1. 동시 ceremony는 결제망 UX와 맞지 않는다.
 2. 사람이 puzzle을 풀어야 하는 구조는 채굴 게임성과 다르다.
-3. global synchronous validation은 100년 결제 인프라로는 부담이 크다.
+3. global synchronous validation은 장기 결제 인프라로는 부담이 크다.
 
 평가:
 
@@ -639,7 +639,7 @@ Phase D:
 | G4: clique 감쇠 | 반복 clique 보상이 0에 수렴 | mining reward 재설계 |
 | G5: privacy | ambient signal이 개인 추적 수단이 되지 않음 | ambient 사용 축소 |
 | G6: PQ overhead | PQ signature/receipt를 local+batch로 처리 가능 | hybrid signature로 시작 |
-| G7: 100년 경제 | fee sink로 maintenance mining budget 확보 | emission 정책 재설계 |
+| G7: 장기 경제 | fee sink로 maintenance mining budget 확보 | emission 정책 재설계 |
 
 ---
 

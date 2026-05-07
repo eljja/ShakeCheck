@@ -321,7 +321,7 @@ Context   [####................] 0.20
 - k-anonymity 부족: coarse bucket 또는 proof 비공개 필요
 - PC Vault 또는 recovery delay 적용
 
-## 3. 100년 유지 경제 예시
+## 3. 시스템 장기 유지 경제 예시
 
 가정: 평균 결제액 15 V, 사용자당 일 1.5회 거래, 수수료 0.3% + 0.01 V.
 
