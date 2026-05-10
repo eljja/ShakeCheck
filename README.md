@@ -16,6 +16,7 @@ ShakeCheck 가능성 검증을 위한 실행형 prototype이다.
 ```powershell
 python -m shakecheck_sim.cli simulate --seed 42 --out reports/simulation-report-ko.md
 python -m shakecheck_sim.cli calibrate --out reports/calibration-report.md
+python -m shakecheck_sim.cli monte-carlo --runs 200 --out reports/monte-carlo-report.md
 python -m shakecheck_sim.cli local-proof --amount 12
 python -m unittest discover -s tests
 ```

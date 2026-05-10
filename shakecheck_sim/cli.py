@@ -12,6 +12,7 @@ from .reporting import render_report
 from .scenarios import SCENARIOS
 from .simulator import simulate_many
 from .calibration import render_calibration_report
+from .monte_carlo import render_monte_carlo_report
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
@@ -82,6 +83,15 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_monte_carlo(args: argparse.Namespace) -> int:
+    report = render_monte_carlo_report(runs=args.runs, seed=args.seed)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -98,6 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
     calibrate = sub.add_parser("calibrate", help="write calibration/sensitivity report")
     calibrate.add_argument("--out", default="reports/calibration-report.md")
     calibrate.set_defaults(func=cmd_calibrate)
+
+    monte = sub.add_parser("monte-carlo", help="write Monte Carlo robustness report")
+    monte.add_argument("--runs", type=int, default=200)
+    monte.add_argument("--seed", type=int, default=1000)
+    monte.add_argument("--out", default="reports/monte-carlo-report.md")
+    monte.set_defaults(func=cmd_monte_carlo)
     return parser
 
 

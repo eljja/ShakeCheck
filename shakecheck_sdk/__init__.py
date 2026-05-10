@@ -15,6 +15,7 @@ from .models import (
     ShakeIntent,
 )
 from .envelope import build_public_envelope, public_envelope_dict
+from .receipt import SDKDevice, SDKProofReceipt, SDKWitnessReceipt, create_proof_receipt, verify_proof_receipt
 from .scoring import ProofEvaluation, ScoreWeights, action_threshold, context_score, evaluate_action, weighted_auth_score
 from .state_machine import PaymentStateMachine, StateTransitionError
 
@@ -30,10 +31,15 @@ __all__ = [
     "ProofEvaluation",
     "StateTransitionError",
     "ScoreWeights",
+    "SDKDevice",
+    "SDKProofReceipt",
+    "SDKWitnessReceipt",
     "action_threshold",
     "build_public_envelope",
     "context_score",
+    "create_proof_receipt",
     "evaluate_action",
     "public_envelope_dict",
+    "verify_proof_receipt",
     "weighted_auth_score",
 ]
