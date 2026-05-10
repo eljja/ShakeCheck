@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from shakecheck_sdk import ActionPurpose, DeviceBinding, LocalContextSummary, SDKDevice, ShakeIntent, create_proof_receipt
 
 from .pairing import VaultPairingSession, evaluate_pairing_response
 from .policy import VaultAction, VaultPolicy, VaultRequest, evaluate_vault_request
+from .registry import RegisteredDevice, VaultRegistry
 
 
 def build_demo_receipt(amount: float, risk: float):
@@ -42,10 +44,17 @@ def main(argv: list[str] | None = None) -> int:
     pair.add_argument("--confirmed", action="store_true")
     pair.add_argument("--expired", action="store_true")
     pair.add_argument("--frozen", action="store_true")
+
+    registry = sub.add_parser("registry", help="demo local device registry")
+    registry.add_argument("--path", default="reports/vault-registry-demo.json")
+    registry.add_argument("--activate", action="store_true")
+    registry.add_argument("--revoke", default=None)
     args = parser.parse_args(argv)
 
     if args.command == "pair":
         return _cmd_pair(args)
+    if args.command == "registry":
+        return _cmd_registry(args)
     return _cmd_cosign(args)
 
 
@@ -100,6 +109,44 @@ def _cmd_pair(args: argparse.Namespace) -> int:
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
+
+
+def _cmd_registry(args: argparse.Namespace) -> int:
+    registry = VaultRegistry(Path(args.path))
+    now = 1_768_000_000
+    if args.revoke:
+        record = registry.revoke(device_id=args.revoke, now_seconds=now)
+        payload = {"revoked": record.device_id, "status": record.status}
+    elif args.activate:
+        activated = registry.activate_due(now_seconds=now + 604_801)
+        payload = {
+            "activated": [record.device_id for record in activated],
+            "devices": [_record_payload(record) for record in registry.list_devices()],
+        }
+    else:
+        existing = [record for record in registry.list_devices() if record.device_id == "device-demo-1"]
+        record = existing[0] if existing else registry.add_pending(
+            device_id="device-demo-1",
+            binding=DeviceBinding("new-phone", "cluster-a", 0.35),
+            paired_at_seconds=now,
+            active_after_seconds=now + 604_800,
+        )
+        payload = {
+            "added": _record_payload(record),
+            "devices": [_record_payload(record) for record in registry.list_devices()],
+        }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _record_payload(record: RegisteredDevice) -> dict[str, object]:
+    return {
+        "device_id": record.device_id,
+        "device_label": record.binding.device_label,
+        "status": record.status,
+        "active_after_seconds": record.active_after_seconds,
+        "revoked": record.binding.revoked,
+    }
 
 
 if __name__ == "__main__":

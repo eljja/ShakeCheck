@@ -10,3 +10,4 @@ build/
 local.properties
 captures/
 .externalNativeBuild/
+reports/vault-registry-demo.json

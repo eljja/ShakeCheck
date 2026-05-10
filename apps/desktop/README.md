@@ -18,4 +18,5 @@ Prototype command:
 python -m shakecheck_vault.cli cosign --amount 250
 python -m shakecheck_vault.cli cosign --amount 250 --confirmed
 python -m shakecheck_vault.cli pair --confirmed
+python -m shakecheck_vault.cli registry --path reports/vault-registry-demo.json
 ```
