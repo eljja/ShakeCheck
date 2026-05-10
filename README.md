@@ -19,6 +19,7 @@ python -m shakecheck_sim.cli calibrate --out reports/calibration-report.md
 python -m shakecheck_sim.cli monte-carlo --runs 200 --out reports/monte-carlo-report.md
 python -m shakecheck_sim.cli local-proof --amount 12
 python -m shakecheck_sim.cli sdk-proof --amount 12 --risk 0.1
+python -m shakecheck_vault.cli --amount 250
 python -m unittest discover -s tests
 ```
 
@@ -31,6 +32,7 @@ python -m unittest discover -s tests
 - `apps/android/`: Android 앱 계획과 초기 스캐폴드
 - `apps/ios/`: iOS 앱 계획과 초기 스캐폴드
 - `apps/desktop/`: PC Vault/stationary node 앱 계획과 초기 스캐폴드
+- `shakecheck_vault/`: PC Vault policy/CLI prototype
 - `apps/windows-mobile/`: Windows tablet/handheld 앱 계획과 초기 스캐폴드
 - `docs/`: 개발 계획과 platform 계약
 
