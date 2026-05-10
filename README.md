@@ -26,6 +26,7 @@ python -m unittest discover -s tests
 
 - `shakecheck_sdk/`: 앱들이 공유할 SDK model/state machine
 - `shakecheck_sdk/decision.py`: 앱 표시용 즉시/보류/거절/risk decision
+- `shakecheck_sdk/context.py`: raw sensor를 privacy-safe context summary로 변환
 - `shakecheck_sim/`: 가능성 검증 simulator와 local proof prototype
 - `apps/android/`: Android 앱 계획과 초기 스캐폴드
 - `apps/ios/`: iOS 앱 계획과 초기 스캐폴드
