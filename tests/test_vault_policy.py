@@ -42,7 +42,7 @@ class VaultPolicyTests(unittest.TestCase):
     def test_vault_cli_outputs_status(self) -> None:
         stream = io.StringIO()
         with redirect_stdout(stream):
-            code = vault_main(["--amount", "250"])
+            code = vault_main(["cosign", "--amount", "250"])
         self.assertEqual(code, 0)
         payload = json.loads(stream.getvalue())
         self.assertEqual(payload["vault_status"], "requires_user_confirmation")
@@ -50,4 +50,3 @@ class VaultPolicyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

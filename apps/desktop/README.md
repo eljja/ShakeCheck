@@ -15,6 +15,7 @@ Candidate stack: Tauri + Rust core after the Python SDK contract stabilizes.
 Prototype command:
 
 ```powershell
-python -m shakecheck_vault.cli --amount 250
-python -m shakecheck_vault.cli --amount 250 --confirmed
+python -m shakecheck_vault.cli cosign --amount 250
+python -m shakecheck_vault.cli cosign --amount 250 --confirmed
+python -m shakecheck_vault.cli pair --confirmed
 ```

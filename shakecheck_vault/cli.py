@@ -7,6 +7,7 @@ import json
 
 from shakecheck_sdk import ActionPurpose, DeviceBinding, LocalContextSummary, SDKDevice, ShakeIntent, create_proof_receipt
 
+from .pairing import VaultPairingSession, evaluate_pairing_response
 from .policy import VaultAction, VaultPolicy, VaultRequest, evaluate_vault_request
 
 
@@ -29,12 +30,26 @@ def build_demo_receipt(amount: float, risk: float):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="shakecheck-vault")
-    parser.add_argument("--amount", type=float, default=250.0)
-    parser.add_argument("--risk", type=float, default=0.2)
-    parser.add_argument("--confirmed", action="store_true")
-    parser.add_argument("--frozen", action="store_true")
+    sub = parser.add_subparsers(dest="command")
+
+    cosign = sub.add_parser("cosign", help="demo vault co-sign decision")
+    cosign.add_argument("--amount", type=float, default=250.0)
+    cosign.add_argument("--risk", type=float, default=0.2)
+    cosign.add_argument("--confirmed", action="store_true")
+    cosign.add_argument("--frozen", action="store_true")
+
+    pair = sub.add_parser("pair", help="demo mobile device pairing")
+    pair.add_argument("--confirmed", action="store_true")
+    pair.add_argument("--expired", action="store_true")
+    pair.add_argument("--frozen", action="store_true")
     args = parser.parse_args(argv)
 
+    if args.command == "pair":
+        return _cmd_pair(args)
+    return _cmd_cosign(args)
+
+
+def _cmd_cosign(args: argparse.Namespace) -> int:
     receipt = build_demo_receipt(args.amount, args.risk)
     decision = evaluate_vault_request(
         request=VaultRequest(
@@ -58,6 +73,34 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _cmd_pair(args: argparse.Namespace) -> int:
+    session = VaultPairingSession(vault_secret=b"v" * 32)
+    device_secret = b"d" * 32
+    challenge = session.create_challenge(now_seconds=1_768_000_000)
+    response = session.sign_device_response(
+        challenge=challenge,
+        binding=DeviceBinding("new-phone", "cluster-a", 0.35),
+        device_secret=device_secret,
+        user_confirmed=args.confirmed,
+    )
+    now = challenge.expires_at_seconds + 1 if args.expired else challenge.created_at_seconds + 30
+    result = evaluate_pairing_response(
+        challenge=challenge,
+        response=response,
+        device_secret=device_secret,
+        now_seconds=now,
+        policy=VaultPolicy(frozen=args.frozen),
+    )
+    payload = {
+        "pairing_status": result.decision.status.value,
+        "challenge_id": challenge.challenge_id,
+        "effective_after_seconds": result.decision.effective_after_seconds,
+        "device_label": result.device_binding.device_label if result.device_binding else None,
+        "reasons": result.decision.reasons,
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
-
