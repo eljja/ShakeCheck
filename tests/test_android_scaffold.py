@@ -14,6 +14,8 @@ class AndroidScaffoldTests(unittest.TestCase):
             "apps/android/app/build.gradle.kts",
             "apps/android/app/src/main/AndroidManifest.xml",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleScanner.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleScanner.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBlePermissionChecker.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/AndroidContextAdapter.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/LocalContextSummaryDto.kt",
         ]
@@ -33,6 +35,19 @@ class AndroidScaffoldTests(unittest.TestCase):
         manifest = (ROOT / "apps/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
         self.assertIn("android.permission.BLUETOOTH_SCAN", manifest)
         self.assertIn("android.permission.BLUETOOTH_CONNECT", manifest)
+
+    def test_android_ble_scanner_hashes_address_with_salt(self) -> None:
+        source = (ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleScanner.kt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("scanSalt", source)
+        self.assertIn("SHA-256", source)
+        self.assertIn("hashEphemeralAddress", source)
+        self.assertNotIn("address = device", source)
+
+    def test_android_build_declares_coroutines(self) -> None:
+        build = (ROOT / "apps/android/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("kotlinx-coroutines-android", build)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,10 @@ data class BleObservation(
     val observedAtMillis: Long,
     val rssi: Int,
     val vendorBucket: Int,
+    /**
+     * Salted and time-bucketed local hash. This is not a stable identifier and
+     * must not be uploaded into a proof envelope.
+     */
     val ephemeralAddressHash: String,
 )
 
@@ -18,4 +22,3 @@ data class BleScanSummary(
     val distinctVendorBuckets: Int,
     val entropy01: Double,
 )
-

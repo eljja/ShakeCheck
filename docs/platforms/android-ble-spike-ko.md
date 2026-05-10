@@ -14,6 +14,15 @@ BLE scan window
 -> SDK proof request
 ```
 
+## 구현 파일
+
+| 파일 | 역할 |
+|---|---|
+| `AndroidBleScanner.kt` | Android BLE scan window 구현 |
+| `AndroidBlePermissionChecker.kt` | Android 버전별 BLE 권한 확인 |
+| `BleObservation.kt` | local-only BLE 관측값 |
+| `AndroidContextAdapter.kt` | Android raw context를 privacy-safe summary로 변환 |
+
 ## 금지
 
 - BLE MAC 주소를 proof에 넣기
@@ -41,4 +50,8 @@ Android spike에서 먼저 측정할 값:
 2. `LocalContextSummaryDto.validatePublicSafe()`가 raw marker를 거부한다.
 3. foreground scan에서 최소한 context summary를 안정적으로 생성한다.
 4. background scan이 불안정하면 QR/NFC/pending flow로 자연스럽게 후퇴한다.
+5. BLE address는 salted/time-bucketed local hash로만 다루며 proof envelope에는 들어가지 않는다.
 
+## 빌드 메모
+
+이 repository에는 Gradle skeleton을 포함했다. 실제 Android 빌드는 Android SDK와 Gradle wrapper를 설치한 개발 환경에서 검증해야 한다.

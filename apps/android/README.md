@@ -16,5 +16,7 @@ Current scaffold:
 
 - `ble/BleObservation.kt`: local-only BLE observation model.
 - `ble/ShakeCheckBleScanner.kt`: scan window contract and BLE summary helper.
+- `ble/AndroidBleScanner.kt`: Android BLE scan window implementation.
+- `ble/AndroidBlePermissionChecker.kt`: Android BLE permission checker.
 - `sdk/AndroidContextAdapter.kt`: raw Android context to privacy-safe summary.
 - `sdk/LocalContextSummaryDto.kt`: Android DTO matching the SDK context contract.
