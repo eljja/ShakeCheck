@@ -11,6 +11,7 @@ from .privacy import PrivacyPolicy
 from .reporting import render_report
 from .scenarios import SCENARIOS
 from .simulator import simulate_many
+from .calibration import render_calibration_report
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
@@ -72,6 +73,15 @@ def cmd_local_proof(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    report = render_calibration_report()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -84,6 +94,10 @@ def build_parser() -> argparse.ArgumentParser:
     proof = sub.add_parser("local-proof", help="run local proof prototype demo")
     proof.add_argument("--amount", type=float, default=12.0)
     proof.set_defaults(func=cmd_local_proof)
+
+    calibrate = sub.add_parser("calibrate", help="write calibration/sensitivity report")
+    calibrate.add_argument("--out", default="reports/calibration-report.md")
+    calibrate.set_defaults(func=cmd_calibrate)
     return parser
 
 
@@ -95,4 +109,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

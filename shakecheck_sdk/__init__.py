@@ -14,6 +14,8 @@ from .models import (
     PublicProofEnvelope,
     ShakeIntent,
 )
+from .envelope import build_public_envelope, public_envelope_dict
+from .scoring import ProofEvaluation, ScoreWeights, action_threshold, context_score, evaluate_action, weighted_auth_score
 from .state_machine import PaymentStateMachine, StateTransitionError
 
 __all__ = [
@@ -25,6 +27,13 @@ __all__ = [
     "PublicProofEnvelope",
     "ShakeIntent",
     "PaymentStateMachine",
+    "ProofEvaluation",
     "StateTransitionError",
+    "ScoreWeights",
+    "action_threshold",
+    "build_public_envelope",
+    "context_score",
+    "evaluate_action",
+    "public_envelope_dict",
+    "weighted_auth_score",
 ]
-

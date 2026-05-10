@@ -15,6 +15,7 @@ ShakeCheck 가능성 검증을 위한 실행형 prototype이다.
 
 ```powershell
 python -m shakecheck_sim.cli simulate --seed 42 --out reports/simulation-report-ko.md
+python -m shakecheck_sim.cli calibrate --out reports/calibration-report.md
 python -m shakecheck_sim.cli local-proof --amount 12
 python -m unittest discover -s tests
 ```
@@ -26,6 +27,7 @@ python -m unittest discover -s tests
 - `apps/android/`: Android 앱 계획과 초기 스캐폴드
 - `apps/ios/`: iOS 앱 계획과 초기 스캐폴드
 - `apps/desktop/`: PC Vault/stationary node 앱 계획과 초기 스캐폴드
+- `apps/windows-mobile/`: Windows tablet/handheld 앱 계획과 초기 스캐폴드
 - `docs/`: 개발 계획과 platform 계약
 
 주의:

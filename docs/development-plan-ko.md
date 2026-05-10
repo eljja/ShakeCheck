@@ -13,6 +13,7 @@
 | Android App | BLE/Wi-Fi/GNSS local proof, wallet, mining quest | 필수 | 스캐폴드 시작 |
 | iOS App | Nearby proof, wallet, PC Vault 연동 | 필수 | 스캐폴드 시작 |
 | Desktop App | PC Vault, stationary node, recovery guard | 필수 | 스캐폴드 시작 |
+| Windows Mobile/Tablet App | Windows 태블릿/휴대형 기기용 wallet/witness | 선택 필수 | 스캐폴드 시작 |
 | Settlement Node | pending/capture/final 상태와 batch root | 2단계 | 설계 필요 |
 | Explorer/Monitor | 공개 root, nullifier set, reward 통계 | 2단계 | 설계 필요 |
 | Auth SDK | 로그인/복구/봇 방지용 confidence proof | 2단계 | Core SDK에서 분기 |
@@ -52,7 +53,21 @@
 
 이유: 먼저 protocol shape가 맞는지 검증해야 한다.
 
-### Phase 2: Android Local Proof App
+### Phase 2: Simulator/SDK Hardening
+
+목표:
+
+- simulator score와 SDK score를 통합한다.
+- p_bad, m_eff, density sensitivity calibration을 자동 생성한다.
+- 앱 개발 전에 지역/공모/보류 조건의 기본값을 검증한다.
+
+완료 조건:
+
+- calibration report 생성
+- SDK score/evaluation 테스트
+- public envelope privacy 테스트
+
+### Phase 3: Android Local Proof App
 
 목표:
 
@@ -67,7 +82,7 @@ Android를 먼저 하는 이유:
 - BLE background 실험이 iOS보다 자유롭다.
 - 테스트 기기 확보와 로그 수집이 쉽다.
 
-### Phase 3: iOS Local Proof App
+### Phase 4: iOS Local Proof App
 
 목표:
 
@@ -80,7 +95,7 @@ Android를 먼저 하는 이유:
 
 - iOS는 background BLE 제약이 강하므로 “항상 주변 witness”를 가정하면 안 된다.
 
-### Phase 4: Desktop App
+### Phase 5: Desktop App
 
 목표:
 
@@ -105,7 +120,21 @@ Stationary Service Mode:
   optional anchor
 ```
 
-### Phase 5: Settlement/Testnet
+### Phase 6: Windows Mobile/Tablet App
+
+목표:
+
+- Windows 태블릿/휴대형 기기용 touch-first wallet
+- QR/NFC/BLE feasibility 확인
+- PC Vault pairing
+- witness consent
+
+주의:
+
+- Windows Phone OS 자체는 primary target으로 두지 않는다.
+- Desktop 앱 codebase와 최대한 공유한다.
+
+### Phase 7: Settlement/Testnet
 
 목표:
 
@@ -174,18 +203,20 @@ reuse stable global device id
 
 ## 6. 다음 구현 순서
 
-1. `shakecheck_sdk`를 simulator와 분리한다.
-2. Python SDK 테스트를 늘린다.
-3. Android BLE spike repository/app module을 만든다.
-4. Desktop Vault prototype을 Tauri 또는 Electron 중 하나로 결정한다.
-5. iOS는 Android BLE 결과를 보고 CoreBluetooth UX 제약을 반영한다.
+1. `shakecheck_sdk` score/evaluation/envelope를 먼저 강화한다.
+2. simulator calibration report를 자동 생성한다.
+3. Python SDK 테스트를 늘린다.
+4. Android BLE spike repository/app module을 만든다.
+5. Desktop Vault prototype을 Tauri 또는 Electron 중 하나로 결정한다.
+6. Windows tablet/handheld target은 desktop codebase 공유 전략으로 시작한다.
+7. iOS는 Android BLE 결과를 보고 CoreBluetooth UX 제약을 반영한다.
 
 현재 판단:
 
 ```text
 Start SDK and simulator hardening now.
-Start Android feasibility app next.
-Start desktop vault prototype in parallel.
+Start Android feasibility app after SDK calibration.
+Start desktop vault prototype in parallel after SDK envelope stabilizes.
+Start Windows tablet/handheld app from desktop codebase.
 Delay iOS until BLE and UX assumptions are verified.
 ```
-
