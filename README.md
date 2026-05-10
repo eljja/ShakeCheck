@@ -18,12 +18,14 @@ python -m shakecheck_sim.cli simulate --seed 42 --out reports/simulation-report-
 python -m shakecheck_sim.cli calibrate --out reports/calibration-report.md
 python -m shakecheck_sim.cli monte-carlo --runs 200 --out reports/monte-carlo-report.md
 python -m shakecheck_sim.cli local-proof --amount 12
+python -m shakecheck_sim.cli sdk-proof --amount 12 --risk 0.1
 python -m unittest discover -s tests
 ```
 
 구조:
 
 - `shakecheck_sdk/`: 앱들이 공유할 SDK model/state machine
+- `shakecheck_sdk/decision.py`: 앱 표시용 즉시/보류/거절/risk decision
 - `shakecheck_sim/`: 가능성 검증 simulator와 local proof prototype
 - `apps/android/`: Android 앱 계획과 초기 스캐폴드
 - `apps/ios/`: iOS 앱 계획과 초기 스캐폴드

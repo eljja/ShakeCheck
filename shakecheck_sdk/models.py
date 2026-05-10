@@ -25,6 +25,18 @@ class PaymentStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class DecisionStatus(StrEnum):
+    INSTANT_OK = "instant_ok"
+    PENDING_OR_GUARDED = "pending_or_guarded"
+    REJECT_OR_ESCROW = "reject_or_escrow"
+    MINING_OK = "mining_ok"
+    MINING_LIMITED = "mining_limited"
+    RECOVERY_GUARDED = "recovery_guarded"
+    RECOVERY_REJECT = "recovery_reject"
+    SERVICE_OK = "service_ok"
+    SERVICE_LIMITED = "service_limited"
+
+
 @dataclass(frozen=True)
 class DeviceBinding:
     device_label: str
@@ -119,4 +131,3 @@ class PublicProofEnvelope:
                 raise ValueError(f"forbidden field name: {field_name}")
             if isinstance(value, str) and any(marker in value.lower() for marker in forbidden_markers):
                 raise ValueError(f"forbidden public value in {field_name}")
-

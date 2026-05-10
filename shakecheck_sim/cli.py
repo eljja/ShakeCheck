@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from shakecheck_sdk import ActionPurpose, DeviceBinding, LocalContextSummary, SDKDevice, ShakeIntent, create_proof_receipt
+
 from .local_proof import Device, LocalContext, create_shake_receipt, verify_shake_receipt
 from .privacy import PrivacyPolicy
 from .reporting import render_report
@@ -74,6 +76,36 @@ def cmd_local_proof(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sdk_proof(args: argparse.Namespace) -> int:
+    sender = SDKDevice(DeviceBinding("sender-phone", "cluster-a", 0.9), secret=b"s" * 32)
+    receiver = SDKDevice(DeviceBinding("receiver-phone", "cluster-b", 0.85), secret=b"r" * 32)
+    witnesses = (
+        SDKDevice(DeviceBinding("witness-1", "cluster-c", 0.7), secret=b"1" * 32),
+        SDKDevice(DeviceBinding("witness-2", "cluster-d", 0.7), secret=b"2" * 32),
+        SDKDevice(DeviceBinding("witness-3", "cluster-e", 0.7), secret=b"3" * 32),
+    )
+    receipt = create_proof_receipt(
+        sender=sender,
+        receiver=receiver,
+        witnesses=witnesses,
+        context=LocalContextSummary(
+            coarse_cell="seoul-11",
+            time_bucket="2026-05-10T10",
+            rf_entropy_bucket=5,
+            location_consistency=0.92,
+            k_anonymity=args.k_anonymity,
+        ),
+        intent=ShakeIntent(
+            purpose=ActionPurpose.PAYMENT,
+            amount=args.amount,
+            risk=args.risk,
+            epoch="2026-05-10",
+        ),
+    )
+    print(json.dumps(receipt.public_payload(), ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_calibrate(args: argparse.Namespace) -> int:
     report = render_calibration_report()
     out = Path(args.out)
@@ -104,6 +136,12 @@ def build_parser() -> argparse.ArgumentParser:
     proof = sub.add_parser("local-proof", help="run local proof prototype demo")
     proof.add_argument("--amount", type=float, default=12.0)
     proof.set_defaults(func=cmd_local_proof)
+
+    sdk_proof = sub.add_parser("sdk-proof", help="run SDK proof decision demo")
+    sdk_proof.add_argument("--amount", type=float, default=12.0)
+    sdk_proof.add_argument("--risk", type=float, default=0.1)
+    sdk_proof.add_argument("--k-anonymity", type=int, default=80)
+    sdk_proof.set_defaults(func=cmd_sdk_proof)
 
     calibrate = sub.add_parser("calibrate", help="write calibration/sensitivity report")
     calibrate.add_argument("--out", default="reports/calibration-report.md")

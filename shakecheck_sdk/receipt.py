@@ -78,6 +78,9 @@ class SDKProofReceipt:
     evaluation: ProofEvaluation
 
     def public_payload(self) -> dict[str, object]:
+        from .decision import decide_receipt
+
+        decision = decide_receipt(self)
         return {
             **public_envelope_dict(self.envelope),
             "sender_pseudonym": self.sender_pseudonym,
@@ -87,6 +90,9 @@ class SDKProofReceipt:
             "witness_count": len(self.witnesses),
             "witness_nullifiers": [receipt.witness_nullifier for receipt in self.witnesses],
             "accepted": self.evaluation.accepted,
+            "decision": decision.status.value,
+            "decision_label": decision.user_label,
+            "finality": decision.finality,
             "reasons": self.evaluation.reasons,
         }
 
@@ -322,4 +328,3 @@ def _signed_payload_from_receipt(receipt: SDKProofReceipt, context: LocalContext
         context_commitment=receipt.context_commitment,
     )
     return _canonical_json({"event_id": receipt.event_id, **payload})
-
