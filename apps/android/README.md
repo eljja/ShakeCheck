@@ -12,3 +12,9 @@ Initial milestones:
 
 No raw GPS trace, raw Wi-Fi/BLE identifiers, or stable global device id should be uploaded.
 
+Current scaffold:
+
+- `ble/BleObservation.kt`: local-only BLE observation model.
+- `ble/ShakeCheckBleScanner.kt`: scan window contract and BLE summary helper.
+- `sdk/AndroidContextAdapter.kt`: raw Android context to privacy-safe summary.
+- `sdk/LocalContextSummaryDto.kt`: Android DTO matching the SDK context contract.
