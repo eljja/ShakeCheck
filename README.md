@@ -6,6 +6,7 @@ ShakeCheck 가능성 검증을 위한 실행형 prototype이다.
 
 - 지역 밀도, witness, 공모, 신규성, 한도, 공격 기대값 시뮬레이터
 - privacy-preserving local proof prototype
+- app-facing SDK model/state machine prototype
 - rotating pseudonym, purpose-bound commitment, nullifier 모델
 - 16개 기본 시나리오 검증
 - 시스템 장기 수수료/채굴 유지 예시 보고서
@@ -17,6 +18,15 @@ python -m shakecheck_sim.cli simulate --seed 42 --out reports/simulation-report-
 python -m shakecheck_sim.cli local-proof --amount 12
 python -m unittest discover -s tests
 ```
+
+구조:
+
+- `shakecheck_sdk/`: 앱들이 공유할 SDK model/state machine
+- `shakecheck_sim/`: 가능성 검증 simulator와 local proof prototype
+- `apps/android/`: Android 앱 계획과 초기 스캐폴드
+- `apps/ios/`: iOS 앱 계획과 초기 스캐폴드
+- `apps/desktop/`: PC Vault/stationary node 앱 계획과 초기 스캐폴드
+- `docs/`: 개발 계획과 platform 계약
 
 주의:
 
