@@ -15,6 +15,7 @@ from .scenarios import SCENARIOS
 from .simulator import simulate_many
 from .calibration import render_calibration_report
 from .monte_carlo import render_monte_carlo_report
+from .longrun import run_resumable_simulation
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
@@ -124,6 +125,31 @@ def cmd_monte_carlo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_long_run(args: argparse.Namespace) -> int:
+    checkpoint = run_resumable_simulation(
+        total_runs=args.runs,
+        seed=args.seed,
+        state_dir=Path(args.state_dir),
+        report_every=args.report_every,
+        stop_after=args.stop_after,
+    )
+    print(
+        json.dumps(
+            {
+                "state_dir": args.state_dir,
+                "completed_runs": checkpoint["completed_runs"],
+                "total_runs": checkpoint["total_runs"],
+                "progress_html": str(Path(args.state_dir) / "progress.html"),
+                "events": str(Path(args.state_dir) / "events.jsonl"),
+                "checkpoint": str(Path(args.state_dir) / "checkpoint.json"),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -152,6 +178,14 @@ def build_parser() -> argparse.ArgumentParser:
     monte.add_argument("--seed", type=int, default=1000)
     monte.add_argument("--out", default="reports/monte-carlo-report.md")
     monte.set_defaults(func=cmd_monte_carlo)
+
+    long_run = sub.add_parser("long-run", help="run resumable long simulation with HTML progress")
+    long_run.add_argument("--runs", type=int, default=1000)
+    long_run.add_argument("--seed", type=int, default=1000)
+    long_run.add_argument("--state-dir", default="reports/long-run")
+    long_run.add_argument("--report-every", type=int, default=25)
+    long_run.add_argument("--stop-after", type=int, default=None)
+    long_run.set_defaults(func=cmd_long_run)
     return parser
 
 

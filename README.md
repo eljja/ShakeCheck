@@ -17,6 +17,7 @@ ShakeCheck 가능성 검증을 위한 실행형 prototype이다.
 python -m shakecheck_sim.cli simulate --seed 42 --out reports/simulation-report-ko.md
 python -m shakecheck_sim.cli calibrate --out reports/calibration-report.md
 python -m shakecheck_sim.cli monte-carlo --runs 200 --out reports/monte-carlo-report.md
+python -m shakecheck_sim.cli long-run --runs 1000 --state-dir reports/long-run
 python -m shakecheck_sim.cli local-proof --amount 12
 python -m shakecheck_sim.cli sdk-proof --amount 12 --risk 0.1
 python -m shakecheck_vault.cli cosign --amount 250

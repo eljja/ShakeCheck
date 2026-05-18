@@ -11,3 +11,4 @@ local.properties
 captures/
 .externalNativeBuild/
 reports/vault-registry-demo.json
+reports/long-run*/
