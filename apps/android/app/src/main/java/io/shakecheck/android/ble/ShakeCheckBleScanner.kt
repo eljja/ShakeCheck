@@ -14,12 +14,19 @@ class NoopBleScanner : ShakeCheckBleScanner {
     override suspend fun scanWindow(windowMillis: Long): List<BleObservation> = emptyList()
 }
 
-fun summarizeBleObservations(observations: List<BleObservation>): BleScanSummary {
+fun summarizeBleObservations(
+    observations: List<BleObservation>,
+    scanWindowMillis: Long,
+    permissionLimited: Boolean = false,
+): BleScanSummary {
     if (observations.isEmpty()) {
         return BleScanSummary(
             observationCount = 0,
             distinctVendorBuckets = 0,
             entropy01 = 0.0,
+            rssiSpread = 0,
+            scanWindowMillis = scanWindowMillis,
+            permissionLimited = permissionLimited,
         )
     }
     val distinctVendors = observations.map { it.vendorBucket }.toSet().size
@@ -30,6 +37,8 @@ fun summarizeBleObservations(observations: List<BleObservation>): BleScanSummary
         observationCount = observations.size,
         distinctVendorBuckets = distinctVendors,
         entropy01 = entropy,
+        rssiSpread = rssiSpread,
+        scanWindowMillis = scanWindowMillis,
+        permissionLimited = permissionLimited,
     )
 }
-

@@ -16,6 +16,7 @@ class MonteCarloTests(unittest.TestCase):
         report = render_monte_carlo_report(runs=3, seed=1)
         self.assertIn("ShakeCheck Monte Carlo", report)
         self.assertIn("평균 auth margin", report)
+        self.assertIn("평균 physical", report)
 
 
 if __name__ == "__main__":

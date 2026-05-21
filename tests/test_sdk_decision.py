@@ -7,6 +7,7 @@ from shakecheck_sdk import (
     DecisionStatus,
     DeviceBinding,
     LocalContextSummary,
+    PhysicalAssurance,
     RiskPolicy,
     SDKDevice,
     ShakeIntent,
@@ -28,7 +29,20 @@ class SDKDecisionTests(unittest.TestCase):
             sender=sender,
             receiver=receiver,
             witnesses=witnesses,
-            context=LocalContextSummary("cell", "time", 5, 0.95, k),
+            context=LocalContextSummary(
+                "cell",
+                "time",
+                5,
+                0.95,
+                k,
+                PhysicalAssurance(
+                    relay_resistance=0.85,
+                    cluster_confidence=0.80,
+                    platform_reliability=0.85,
+                    hardware_backed_key=True,
+                    active_challenge=True,
+                ),
+            ),
             intent=ShakeIntent(purpose, amount, 0.1, "epoch"),
         )
 

@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import unittest
 
-from shakecheck_sim.calibration import minimum_witnesses_for_target, quorum_sweep, region_witness_sweep
+from shakecheck_sim.calibration import (
+    minimum_witnesses_for_target,
+    platform_prior_sweep,
+    quorum_sweep,
+    region_witness_sweep,
+)
 
 
 class CalibrationTests(unittest.TestCase):
@@ -18,6 +23,11 @@ class CalibrationTests(unittest.TestCase):
         rows = region_witness_sweep()
         self.assertTrue(any(row.recommended_mode == "instant_candidate" for row in rows))
         self.assertTrue(any(row.recommended_mode == "pending_or_anchor_required" for row in rows))
+
+    def test_platform_prior_sweep_has_background_limits(self) -> None:
+        rows = platform_prior_sweep()
+        self.assertTrue(any(row.profile == "ios_background" for row in rows))
+        self.assertTrue(any(row.recommended_use == "background_only_not_instant" for row in rows))
 
 
 if __name__ == "__main__":

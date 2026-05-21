@@ -11,7 +11,9 @@ from .models import (
     DecisionStatus,
     DeviceBinding,
     LocalContextSummary,
+    ObservationMode,
     PaymentStatus,
+    PhysicalAssurance,
     PublicProofEnvelope,
     ShakeIntent,
 )
@@ -19,7 +21,15 @@ from .decision import Decision, RiskPolicy, decide_receipt
 from .envelope import build_public_envelope, public_envelope_dict
 from .context import ContextPolicy, RawObservation, assert_public_context_safe, summarize_observation
 from .receipt import SDKDevice, SDKProofReceipt, SDKWitnessReceipt, create_proof_receipt, verify_proof_receipt
-from .scoring import ProofEvaluation, ScoreWeights, action_threshold, context_score, evaluate_action, weighted_auth_score
+from .scoring import (
+    ProofEvaluation,
+    ScoreWeights,
+    action_threshold,
+    context_score,
+    evaluate_action,
+    physical_assurance_score,
+    weighted_auth_score,
+)
 from .state_machine import PaymentStateMachine, StateTransitionError
 
 __all__ = [
@@ -29,7 +39,9 @@ __all__ = [
     "Decision",
     "DecisionStatus",
     "LocalContextSummary",
+    "ObservationMode",
     "PaymentStatus",
+    "PhysicalAssurance",
     "PublicProofEnvelope",
     "ShakeIntent",
     "PaymentStateMachine",
@@ -49,6 +61,7 @@ __all__ = [
     "create_proof_receipt",
     "decide_receipt",
     "evaluate_action",
+    "physical_assurance_score",
     "public_envelope_dict",
     "summarize_observation",
     "verify_proof_receipt",

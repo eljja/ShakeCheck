@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .economics import fake_quorum_probability
 from .scenarios import REGIONS, RegionProfile
 from .simulator import expected_signed_witnesses
+from .synthetic import PLATFORM_PROFILES
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,15 @@ class RegionWitnessRow:
     region: str
     expected_signed_witnesses: float
     recommended_mode: str
+
+
+@dataclass(frozen=True)
+class PlatformPriorRow:
+    profile: str
+    scan_reliability: float
+    active_challenge_rate: float
+    hardware_key_rate: float
+    recommended_use: str
 
 
 def quorum_sweep(
@@ -69,6 +79,27 @@ def region_witness_sweep() -> list[RegionWitnessRow]:
     return [classify_region(region) for region in REGIONS.values()]
 
 
+def platform_prior_sweep() -> list[PlatformPriorRow]:
+    rows: list[PlatformPriorRow] = []
+    for profile in PLATFORM_PROFILES.values():
+        if profile.scan_reliability >= 0.70 and profile.active_challenge_rate >= 0.70:
+            mode = "instant_candidate"
+        elif profile.scan_reliability >= 0.45:
+            mode = "pending_or_fallback"
+        else:
+            mode = "background_only_not_instant"
+        rows.append(
+            PlatformPriorRow(
+                profile=profile.name,
+                scan_reliability=profile.scan_reliability,
+                active_challenge_rate=profile.active_challenge_rate,
+                hardware_key_rate=profile.hardware_key_rate,
+                recommended_use=mode,
+            )
+        )
+    return rows
+
+
 def render_calibration_report() -> str:
     lines: list[str] = []
     lines.append("# ShakeCheck Calibration 리포트")
@@ -99,10 +130,23 @@ def render_calibration_report() -> str:
         lines.append(f"| {row.region} | {row.expected_signed_witnesses:.2f} | {row.recommended_mode} |")
 
     lines.append("")
-    lines.append("## 4. 해석")
+    lines.append("## 4. Synthetic platform prior")
+    lines.append("")
+    lines.append("실측 로그가 아니라 공식 OS 제약과 제품 가정을 반영한 가상 prior다.")
+    lines.append("")
+    lines.append("| profile | scan reliability | active challenge | hardware key | 권장 사용 |")
+    lines.append("|---|---:|---:|---:|---|")
+    for row in platform_prior_sweep():
+        lines.append(
+            f"| {row.profile} | {row.scan_reliability:.2f} | {row.active_challenge_rate:.2f} | "
+            f"{row.hardware_key_rate:.2f} | {row.recommended_use} |"
+        )
+
+    lines.append("")
+    lines.append("## 5. 해석")
     lines.append("")
     lines.append("- `m_eff=3`은 지역의 bad/colluding 확률이 매우 낮을 때만 충분하다.")
     lines.append("- 고밀도 지역은 즉시 check를 시도할 수 있지만, 저밀도 지역은 pending, anchor, vault-assisted flow가 필요하다.")
-    lines.append("- 앱 개발은 UI 가정에서 시작하면 안 되고, 실제 기기 측정으로 이 파라미터를 먼저 보정해야 한다.")
+    lines.append("- 이 시뮬레이터의 목표는 실측 보정이 아니라 synthetic prior로 실제 구동 경로를 끝까지 검증하는 것이다.")
     lines.append("")
     return "\n".join(lines)

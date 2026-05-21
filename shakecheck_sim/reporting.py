@@ -34,13 +34,13 @@ def render_report(results: list[ScenarioResult], *, seed: int) -> str:
     lines.append("")
     lines.append("## 1. 판정 요약")
     lines.append("")
-    lines.append("| 시나리오 | 지역 | 판정 | auth/threshold | effective witness | P_fake | EV_attack |")
-    lines.append("|---|---|---|---:|---:|---:|---:|")
+    lines.append("| 시나리오 | 지역 | 판정 | auth/threshold | effective witness | physical | P_fake | EV_attack |")
+    lines.append("|---|---|---|---:|---:|---:|---:|---:|")
     for result in results:
         lines.append(
             f"| {result.name} | {result.region} | {decision_ko(result.decision)} | "
             f"{result.auth_score:.2f}/{result.threshold:.2f} | {result.effective_witnesses:.2f} | "
-            f"{result.p_fake:.6f} | {result.attack_ev:.2f} |"
+            f"{result.physical_assurance:.2f} | {result.p_fake:.6f} | {result.attack_ev:.2f} |"
         )
 
     lines.append("")
@@ -54,6 +54,16 @@ def render_report(results: list[ScenarioResult], *, seed: int) -> str:
         lines.append(f"- ambient 예상 장비: `{result.expected_ambient_devices:.2f}`")
         lines.append(f"- signed witness 기대값/샘플: `{result.expected_signed_witnesses:.2f}` / `{result.sampled_signed_witnesses}`")
         lines.append(f"- 신규성/공모 감쇠: `{result.novelty:.3f}`")
+        lines.append(f"- synthetic platform: `{result.platform_profile}`")
+        lines.append(
+            f"- synthetic RF 관측: `{result.synthetic_observations}` obs, "
+            f"`{result.synthetic_vendor_buckets}` vendor buckets, RSSI spread `{result.synthetic_rssi_spread}`"
+        )
+        lines.append(
+            f"- physical assurance: relay `{result.relay_resistance:.2f}`, "
+            f"cluster `{result.cluster_confidence:.2f}`, platform `{result.platform_reliability:.2f}`, "
+            f"score `{result.physical_assurance:.2f}`"
+        )
         lines.append(f"- 한도: `{result.max_limit:.2f} V`")
         lines.append("")
         lines.append("```text")
@@ -61,6 +71,7 @@ def render_report(results: list[ScenarioResult], *, seed: int) -> str:
         lines.append(f"Threshold [{bar(result.threshold, scale=max(result.threshold, 1.0))}] {result.threshold:.2f}")
         lines.append(f"Witness   [{bar(result.effective_witnesses, scale=6.0)}] {result.effective_witnesses:.2f}")
         lines.append(f"Context   [{bar(result.context_score, scale=1.0)}] {result.context_score:.2f}")
+        lines.append(f"Physical  [{bar(result.physical_assurance, scale=1.0)}] {result.physical_assurance:.2f}")
         lines.append("```")
         if result.notes:
             lines.append("")

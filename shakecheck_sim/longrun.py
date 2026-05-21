@@ -111,6 +111,8 @@ def _append_events(paths: LongRunPaths, *, run_index: int, timestamp: str, resul
                 "auth_score": result.auth_score,
                 "threshold": result.threshold,
                 "effective_witnesses": result.effective_witnesses,
+                "physical_assurance": result.physical_assurance,
+                "platform_profile": result.platform_profile,
                 "attack_ev": result.attack_ev,
                 "p_fake": result.p_fake,
             }
@@ -128,6 +130,7 @@ def _update_aggregates(checkpoint: dict[str, object], results: list[ScenarioResu
                 "decisions": {},
                 "auth_margin_sum": 0.0,
                 "effective_witnesses_sum": 0.0,
+                "physical_assurance_sum": 0.0,
                 "attack_ev_sum": 0.0,
             },
         )
@@ -136,6 +139,7 @@ def _update_aggregates(checkpoint: dict[str, object], results: list[ScenarioResu
         decisions[result.decision] = decisions.get(result.decision, 0) + 1
         item["auth_margin_sum"] += result.auth_score - result.threshold
         item["effective_witnesses_sum"] += result.effective_witnesses
+        item["physical_assurance_sum"] += result.physical_assurance
         item["attack_ev_sum"] += result.attack_ev
 
 
@@ -170,7 +174,7 @@ def write_progress_html(paths: LongRunPaths, checkpoint: dict[str, object]) -> N
   <div class="bar"><div class="fill"></div></div>
   <h2>Scenario Summary</h2>
   <table>
-    <tr><th>Scenario</th><th>Runs</th><th>Top Decision</th><th>Decision Mix</th><th>Avg Auth Margin</th><th>Avg m_eff</th><th>Avg EV</th></tr>
+    <tr><th>Scenario</th><th>Runs</th><th>Top Decision</th><th>Decision Mix</th><th>Avg Auth Margin</th><th>Avg m_eff</th><th>Avg Physical</th><th>Avg EV</th></tr>
     {''.join(rows)}
   </table>
   <p>Files: <code>{paths.checkpoint.name}</code>, <code>{paths.events.name}</code>, <code>{paths.progress_html.name}</code></p>
@@ -200,8 +204,8 @@ def _aggregate_rows(checkpoint: dict[str, object]) -> list[str]:
             f"<td>{mix}</td>"
             f"<td>{item['auth_margin_sum'] / runs:.2f}</td>"
             f"<td>{item['effective_witnesses_sum'] / runs:.2f}</td>"
+            f"<td>{item['physical_assurance_sum'] / runs:.2f}</td>"
             f"<td>{item['attack_ev_sum'] / runs:.2f}</td>"
             "</tr>"
         )
     return rows
-

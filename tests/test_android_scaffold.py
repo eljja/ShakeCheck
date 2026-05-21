@@ -27,6 +27,8 @@ class AndroidScaffoldTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("LocalContextSummaryDto", source)
+        self.assertIn("PhysicalAssuranceDto", source)
+        self.assertIn("estimateRelayResistance", source)
         self.assertIn("validatePublicSafe", source)
         self.assertNotIn("wifiBssid", source)
         self.assertNotIn("bleMac", source)

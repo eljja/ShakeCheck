@@ -33,6 +33,7 @@ class Scenario:
     guarantor_trust: float = 0.0
     pc_vault: bool = False
     expected_gain_multiplier: float = 1.0
+    platform_profile: str | None = None
 
 
 REGIONS: dict[str, RegionProfile] = {
@@ -112,20 +113,20 @@ REGIONS: dict[str, RegionProfile] = {
 
 
 SCENARIOS: tuple[Scenario, ...] = (
-    Scenario("도심 편의점 소액 결제", REGIONS["seoul_dense"], 4.5, 0.15, 0.03, 0.02, 0.2),
-    Scenario("지하철역 커피 결제", REGIONS["manhattan_peak"], 6.0, 0.18, 0.04, 0.02, 0.3),
+    Scenario("도심 편의점 소액 결제", REGIONS["seoul_dense"], 4.5, 0.15, 0.03, 0.02, 0.2, platform_profile="android_foreground"),
+    Scenario("지하철역 커피 결제", REGIONS["manhattan_peak"], 6.0, 0.18, 0.04, 0.02, 0.3, platform_profile="ios_foreground"),
     Scenario("서울 골목 심야 P2P", REGIONS["seoul_dense"], 35.0, 0.35, 0.08, 0.08, 1.2),
-    Scenario("농어촌 상점 결제", REGIONS["rural_korea"], 12.0, 0.28, 0.07, 0.06, 0.7),
-    Scenario("미국 중부 개인 간 거래", REGIONS["us_midwest"], 25.0, 0.45, 0.10, 0.08, 0.9),
-    Scenario("고액 중고차 거래", REGIONS["mall_anchor"], 8_000.0, 0.80, 0.08, 0.12, 0.5, guarantor_bond=12_000, guarantor_trust=0.70, pc_vault=True),
-    Scenario("주택 계약금", REGIONS["seoul_dense"], 50_000.0, 0.95, 0.06, 0.10, 0.5, guarantor_bond=70_000, guarantor_trust=0.75, pc_vault=True),
-    Scenario("모바일 도난 후 송금", REGIONS["seoul_dense"], 700.0, 0.90, 0.15, 0.12, 0.2, pc_vault=False),
-    Scenario("피싱 서명 유도", REGIONS["global_average"], 400.0, 0.85, 0.12, 0.10, 0.2, pc_vault=False),
+    Scenario("농어촌 상점 결제", REGIONS["rural_korea"], 12.0, 0.28, 0.07, 0.06, 0.7, platform_profile="android_background"),
+    Scenario("미국 중부 개인 간 거래", REGIONS["us_midwest"], 25.0, 0.45, 0.10, 0.08, 0.9, platform_profile="ios_background"),
+    Scenario("고액 중고차 거래", REGIONS["mall_anchor"], 8_000.0, 0.80, 0.08, 0.12, 0.5, guarantor_bond=12_000, guarantor_trust=0.70, pc_vault=True, platform_profile="qr_nfc_fallback"),
+    Scenario("주택 계약금", REGIONS["seoul_dense"], 50_000.0, 0.95, 0.06, 0.10, 0.5, guarantor_bond=70_000, guarantor_trust=0.75, pc_vault=True, platform_profile="qr_nfc_fallback"),
+    Scenario("모바일 도난 후 송금", REGIONS["seoul_dense"], 700.0, 0.90, 0.15, 0.12, 0.2, pc_vault=False, platform_profile="android_background"),
+    Scenario("피싱 서명 유도", REGIONS["global_average"], 400.0, 0.85, 0.12, 0.10, 0.2, pc_vault=False, platform_profile="ios_background"),
     Scenario("보증자와 수신자 공모", REGIONS["seoul_dense"], 2_000.0, 0.75, 0.12, 0.50, 2.0, guarantor_bond=1_000, guarantor_trust=0.35),
     Scenario("반복 clique 채굴 농장", REGIONS["seoul_dense"], 0.0, 0.25, 0.20, 0.70, 8.0, purpose="mining"),
     Scenario("보물찾기 챌린지 1등", REGIONS["mall_anchor"], 0.0, 0.10, 0.03, 0.02, 0.1, purpose="mining"),
-    Scenario("대형 고정 인프라 내부 거래", REGIONS["mall_anchor"], 1_500.0, 0.65, 0.10, 0.35, 3.0),
-    Scenario("고정 PC node Sybil farming", REGIONS["global_average"], 0.0, 0.50, 0.18, 0.40, 5.0, purpose="node"),
+    Scenario("대형 고정 인프라 내부 거래", REGIONS["mall_anchor"], 1_500.0, 0.65, 0.10, 0.35, 3.0, platform_profile="stationary_node"),
+    Scenario("고정 PC node Sybil farming", REGIONS["global_average"], 0.0, 0.50, 0.18, 0.40, 5.0, purpose="node", platform_profile="stationary_node"),
     Scenario("저밀도 Witness Rescue 채굴", REGIONS["us_midwest"], 0.0, 0.20, 0.07, 0.04, 0.1, purpose="mining"),
-    Scenario("PC Vault 분실 복구", REGIONS["global_average"], 0.0, 0.55, 0.06, 0.05, 0.2, purpose="recovery", pc_vault=True),
+    Scenario("PC Vault 분실 복구", REGIONS["global_average"], 0.0, 0.55, 0.06, 0.05, 0.2, purpose="recovery", pc_vault=True, platform_profile="qr_nfc_fallback"),
 )

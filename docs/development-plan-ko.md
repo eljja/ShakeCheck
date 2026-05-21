@@ -17,6 +17,15 @@
 | Settlement Node | pending/capture/final 상태와 batch root | 2단계 | 설계 필요 |
 | Explorer/Monitor | 공개 root, nullifier set, reward 통계 | 2단계 | 설계 필요 |
 | Auth SDK | 로그인/복구/봇 방지용 confidence proof | 2단계 | Core SDK에서 분기 |
+| Ticket Demo | 오프라인 티켓 활성화/fallback UX | 1단계 | 전략상 우선 데모 |
+| Logistics Demo | 물류/순찰 교차 검증 감사 receipt | 1.5단계 | Ticket 이후 |
+
+전략 조정:
+
+- 범용 L1/testnet은 현장형 Proof-of-Encounter SDK가 false accept/false reject 수치를 낸 뒤 재개한다.
+- SDK 즉시 승인은 `PhysicalAssurance`가 충분할 때만 허용한다.
+- 초기 상업 데모는 오프라인 티켓 인증을 우선한다.
+- 실측 로그를 필수 입력으로 보지 않고, synthetic platform/attack profile만으로 먼저 구동 검증한다.
 
 ## 2. 개발 순서
 
@@ -60,12 +69,16 @@
 - simulator score와 SDK score를 통합한다.
 - p_bad, m_eff, density sensitivity calibration을 자동 생성한다.
 - 앱 개발 전에 지역/공모/보류 조건의 기본값을 검증한다.
+- 릴레이 공격, person cluster 불확실성, platform reliability를 SDK gate로 반영한다.
+- Android/iOS/background/fallback/stationary synthetic observation을 simulator에 연결한다.
 
 완료 조건:
 
 - calibration report 생성
 - SDK score/evaluation 테스트
 - public envelope privacy 테스트
+- physical assurance가 없거나 약한 receipt는 instant approval을 받지 못하는 테스트
+- synthetic observation이 report, Monte Carlo, long-run event에 반영되는 테스트
 
 ### Phase 3: Android Local Proof App
 
@@ -76,6 +89,7 @@
 - local receipt 생성
 - QR/NFC fallback
 - wallet state 표시
+- `PhysicalAssuranceDto` 산출과 릴레이 공격 실험 로그 수집
 
 Android를 먼저 하는 이유:
 
@@ -146,6 +160,8 @@ Stationary Service Mode:
 
 초기에는 완전한 L1보다 deterministic testnet ledger가 우선이다.
 
+Phase 7은 Android RF 실험과 티켓 데모에서 최소한의 성공 지표가 나온 뒤 시작한다. 지금은 testnet보다 현장 proof 품질 측정이 더 중요하다.
+
 ## 3. SDK 책임 경계
 
 SDK가 해야 하는 일:
@@ -206,17 +222,21 @@ reuse stable global device id
 1. `shakecheck_sdk` score/evaluation/envelope를 먼저 강화한다.
 2. simulator calibration report를 자동 생성한다.
 3. Python SDK 테스트를 늘린다.
-4. Android BLE spike repository/app module을 만든다.
-5. Desktop Vault prototype을 Tauri 또는 Electron 중 하나로 결정한다.
-6. Windows tablet/handheld target은 desktop codebase 공유 전략으로 시작한다.
-7. iOS는 Android BLE 결과를 보고 CoreBluetooth UX 제약을 반영한다.
+4. Synthetic Android/iOS/fallback/stationary profile로 시뮬레이터를 먼저 구동한다.
+5. Android BLE spike repository/app module을 만든다.
+6. 오프라인 티켓 인증 demo profile을 `apps/`에 만든다.
+7. Desktop Vault prototype을 Tauri 또는 Electron 중 하나로 결정한다.
+8. Windows tablet/handheld target은 desktop codebase 공유 전략으로 시작한다.
+9. iOS는 synthetic background 한계를 기본 UX에 반영한다.
 
 현재 판단:
 
 ```text
 Start SDK and simulator hardening now.
-Start Android feasibility app after SDK calibration.
+Use synthetic platform profiles before any real-device dependency.
+Start Android feasibility app after SDK calibration, with physical assurance logging.
+Start offline ticket demo before generic payment/mainnet work.
 Start desktop vault prototype in parallel after SDK envelope stabilizes.
 Start Windows tablet/handheld app from desktop codebase.
-Delay iOS until BLE and UX assumptions are verified.
+Delay iOS native work until synthetic UX assumptions are stable.
 ```

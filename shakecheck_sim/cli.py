@@ -6,7 +6,15 @@ import argparse
 import json
 from pathlib import Path
 
-from shakecheck_sdk import ActionPurpose, DeviceBinding, LocalContextSummary, SDKDevice, ShakeIntent, create_proof_receipt
+from shakecheck_sdk import (
+    ActionPurpose,
+    DeviceBinding,
+    LocalContextSummary,
+    PhysicalAssurance,
+    SDKDevice,
+    ShakeIntent,
+    create_proof_receipt,
+)
 
 from .local_proof import Device, LocalContext, create_shake_receipt, verify_shake_receipt
 from .privacy import PrivacyPolicy
@@ -14,8 +22,13 @@ from .reporting import render_report
 from .scenarios import SCENARIOS
 from .simulator import simulate_many
 from .calibration import render_calibration_report
+from .blind_treasure import render_blind_treasure_report
+from .feasibility import render_integrated_feasibility_report
 from .monte_carlo import render_monte_carlo_report
+from .offline_echeck import render_offline_echeck_report
+from .payment_network import render_payment_readiness_report
 from .longrun import run_resumable_simulation
+from .gui import render_simulator_gui
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
@@ -95,6 +108,13 @@ def cmd_sdk_proof(args: argparse.Namespace) -> int:
             rf_entropy_bucket=5,
             location_consistency=0.92,
             k_anonymity=args.k_anonymity,
+            physical_assurance=PhysicalAssurance(
+                relay_resistance=0.85,
+                cluster_confidence=0.80,
+                platform_reliability=0.85,
+                hardware_backed_key=True,
+                active_challenge=True,
+            ),
         ),
         intent=ShakeIntent(
             purpose=ActionPurpose.PAYMENT,
@@ -150,6 +170,51 @@ def cmd_long_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gui(args: argparse.Namespace) -> int:
+    html = render_simulator_gui(seed=args.seed, runs=args.runs)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_offline_echeck(args: argparse.Namespace) -> int:
+    report = render_offline_echeck_report()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_blind_treasure(args: argparse.Namespace) -> int:
+    report = render_blind_treasure_report()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_feasibility(args: argparse.Namespace) -> int:
+    report = render_integrated_feasibility_report(runs=args.runs, seed=args.seed)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_payment_readiness(args: argparse.Namespace) -> int:
+    report = render_payment_readiness_report(runs=args.runs, seed=args.seed)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -186,6 +251,32 @@ def build_parser() -> argparse.ArgumentParser:
     long_run.add_argument("--report-every", type=int, default=25)
     long_run.add_argument("--stop-after", type=int, default=None)
     long_run.set_defaults(func=cmd_long_run)
+
+    gui = sub.add_parser("gui", help="write interactive static simulator GUI")
+    gui.add_argument("--seed", type=int, default=42)
+    gui.add_argument("--runs", type=int, default=80)
+    gui.add_argument("--out", default="reports/simulator-gui.html")
+    gui.set_defaults(func=cmd_gui)
+
+    offline = sub.add_parser("offline-echeck", help="write offline e-Check/TEE conflict report")
+    offline.add_argument("--out", default="reports/offline-echeck-report.md")
+    offline.set_defaults(func=cmd_offline_echeck)
+
+    treasure = sub.add_parser("blind-treasure", help="write blind treasure encounter report")
+    treasure.add_argument("--out", default="reports/blind-treasure-report.md")
+    treasure.set_defaults(func=cmd_blind_treasure)
+
+    feasibility = sub.add_parser("feasibility", help="write integrated pre-deployment feasibility report")
+    feasibility.add_argument("--runs", type=int, default=300)
+    feasibility.add_argument("--seed", type=int, default=20260522)
+    feasibility.add_argument("--out", default="reports/integrated-feasibility-report.md")
+    feasibility.set_defaults(func=cmd_feasibility)
+
+    payment = sub.add_parser("payment-readiness", help="write public payment readiness report")
+    payment.add_argument("--runs", type=int, default=100)
+    payment.add_argument("--seed", type=int, default=20260523)
+    payment.add_argument("--out", default="reports/payment-readiness-report.md")
+    payment.set_defaults(func=cmd_payment_readiness)
     return parser
 
 

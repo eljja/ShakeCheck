@@ -21,4 +21,7 @@ data class BleScanSummary(
     val observationCount: Int,
     val distinctVendorBuckets: Int,
     val entropy01: Double,
+    val rssiSpread: Int,
+    val scanWindowMillis: Long,
+    val permissionLimited: Boolean,
 )

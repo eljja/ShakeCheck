@@ -10,7 +10,7 @@ BLE scan window
 -> BleScanSummary
 -> AndroidRawContext
 -> AndroidContextAdapter.summarize()
--> LocalContextSummaryDto
+-> LocalContextSummaryDto + PhysicalAssuranceDto
 -> SDK proof request
 ```
 
@@ -43,6 +43,21 @@ Android spike에서 먼저 측정할 값:
 | foreground/background 차이 | UX 설계 |
 | 배터리 사용량 | 상시 scan 금지 기준 |
 | 권한 거절률 | fallback UX 필요성 |
+| active challenge 성공률 | 릴레이 공격 저항도 추정 |
+| scan window reliability | platform reliability 산출 |
+| RSSI spread + vendor diversity | cluster confidence 보조 |
+
+## PhysicalAssurance 산출 원칙
+
+Android spike는 raw BLE 결과를 직접 proof에 넣지 않고 다음 요약값만 SDK로 넘긴다.
+
+| 필드 | 산출 근거 | 주의 |
+|---|---|---|
+| `relayResistance` | RSSI spread, 관측 수, active challenge 성공 여부 | BLE만으로 1.0을 주지 않는다 |
+| `clusterConfidence` | vendor bucket 다양성, RF entropy | 같은 사람 다중 기기와 가까운 군중을 구분하지 못하면 낮게 둔다 |
+| `platformReliability` | 권한 상태, scan window 길이, foreground/background mode | background 관측은 낮게 둔다 |
+| `hardwareBackedKey` | Android Keystore 사용 여부 | emulator/debug build에서는 낮게 둔다 |
+| `activeChallenge` | 세션성 challenge 수행 여부 | 수동 scan보다 우선한다 |
 
 ## 성공 기준
 
@@ -51,6 +66,7 @@ Android spike에서 먼저 측정할 값:
 3. foreground scan에서 최소한 context summary를 안정적으로 생성한다.
 4. background scan이 불안정하면 QR/NFC/pending flow로 자연스럽게 후퇴한다.
 5. BLE address는 salted/time-bucketed local hash로만 다루며 proof envelope에는 들어가지 않는다.
+6. `PhysicalAssuranceDto`가 임계값 미만이면 SDK decision은 instant가 아니라 pending/fallback이어야 한다.
 
 ## 빌드 메모
 

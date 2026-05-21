@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .models import LocalContextSummary
+from .models import LocalContextSummary, ObservationMode, PhysicalAssurance
 
 
 FORBIDDEN_PUBLIC_KEYS = {
@@ -24,6 +24,9 @@ FORBIDDEN_PUBLIC_KEYS = {
     "imei",
     "social_edge",
     "behavior_trace",
+    "accelerometer_trace",
+    "gyro_trace",
+    "magnetometer_trace",
 }
 
 
@@ -43,6 +46,12 @@ class RawObservation:
     signal_entropy: float
     location_consistency: float
     nearby_population_hint: int
+    relay_resistance_hint: float = 0.0
+    cluster_confidence_hint: float = 0.0
+    platform_reliability_hint: float = 0.0
+    hardware_backed_key: bool = False
+    active_challenge: bool = False
+    observation_mode: ObservationMode = ObservationMode.FOREGROUND_ACTIVE
 
     def validate(self) -> None:
         if not -90.0 <= self.latitude <= 90.0:
@@ -61,6 +70,14 @@ class RawObservation:
             raise ValueError("location_consistency must be between 0 and 1")
         if self.nearby_population_hint < 0:
             raise ValueError("nearby_population_hint must be non-negative")
+        PhysicalAssurance(
+            relay_resistance=self.relay_resistance_hint,
+            cluster_confidence=self.cluster_confidence_hint,
+            platform_reliability=self.platform_reliability_hint,
+            hardware_backed_key=self.hardware_backed_key,
+            active_challenge=self.active_challenge,
+            observation_mode=self.observation_mode,
+        ).validate()
 
 
 @dataclass(frozen=True)
@@ -101,6 +118,14 @@ def summarize_observation(observation: RawObservation, *, policy: ContextPolicy 
         rf_entropy_bucket=rf_entropy_bucket,
         location_consistency=observation.location_consistency,
         k_anonymity=observation.nearby_population_hint,
+        physical_assurance=PhysicalAssurance(
+            relay_resistance=observation.relay_resistance_hint,
+            cluster_confidence=observation.cluster_confidence_hint,
+            platform_reliability=observation.platform_reliability_hint,
+            hardware_backed_key=observation.hardware_backed_key,
+            active_challenge=observation.active_challenge,
+            observation_mode=observation.observation_mode,
+        ),
     )
 
 
@@ -118,4 +143,3 @@ def assert_public_context_safe(payload: dict[str, object]) -> None:
 
 def _bucket_float(value: float, precision: float) -> float:
     return math.floor(value / precision) * precision
-

@@ -6,6 +6,7 @@ from shakecheck_sdk import (
     ActionPurpose,
     DeviceBinding,
     LocalContextSummary,
+    PhysicalAssurance,
     SDKDevice,
     ShakeIntent,
     create_proof_receipt,
@@ -24,9 +25,25 @@ class SDKReceiptTests(unittest.TestCase):
         )
         return sender, receiver, witnesses
 
+    def _strong_context(self, *, k: int = 50) -> LocalContextSummary:
+        return LocalContextSummary(
+            "cell",
+            "time",
+            5,
+            0.95,
+            k,
+            PhysicalAssurance(
+                relay_resistance=0.85,
+                cluster_confidence=0.80,
+                platform_reliability=0.85,
+                hardware_backed_key=True,
+                active_challenge=True,
+            ),
+        )
+
     def test_create_and_verify_receipt(self) -> None:
         sender, receiver, witnesses = self._devices()
-        context = LocalContextSummary("cell", "time", 5, 0.95, 50)
+        context = self._strong_context()
         intent = ShakeIntent(ActionPurpose.PAYMENT, 12.0, 0.1, "epoch")
         receipt = create_proof_receipt(
             sender=sender,
@@ -47,7 +64,7 @@ class SDKReceiptTests(unittest.TestCase):
 
     def test_receipt_rejects_low_k_anonymity(self) -> None:
         sender, receiver, witnesses = self._devices()
-        context = LocalContextSummary("cell", "time", 5, 0.95, 3)
+        context = self._strong_context(k=3)
         intent = ShakeIntent(ActionPurpose.AUTH, 0.0, 0.1, "epoch")
         receipt = create_proof_receipt(
             sender=sender,
@@ -62,4 +79,3 @@ class SDKReceiptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

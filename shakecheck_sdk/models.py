@@ -37,6 +37,54 @@ class DecisionStatus(StrEnum):
     SERVICE_LIMITED = "service_limited"
 
 
+class ObservationMode(StrEnum):
+    FOREGROUND_ACTIVE = "foreground_active"
+    BACKGROUND_PASSIVE = "background_passive"
+    QR_NFC_FALLBACK = "qr_nfc_fallback"
+    STATIONARY_NODE = "stationary_node"
+    HARDWARE_LAB = "hardware_lab"
+
+
+@dataclass(frozen=True)
+class PhysicalAssurance:
+    relay_resistance: float
+    cluster_confidence: float
+    platform_reliability: float
+    hardware_backed_key: bool = False
+    active_challenge: bool = False
+    observation_mode: ObservationMode = ObservationMode.FOREGROUND_ACTIVE
+
+    def validate(self) -> None:
+        for name, value in (
+            ("relay_resistance", self.relay_resistance),
+            ("cluster_confidence", self.cluster_confidence),
+            ("platform_reliability", self.platform_reliability),
+        ):
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be between 0 and 1")
+        if not isinstance(self.hardware_backed_key, bool):
+            raise ValueError("hardware_backed_key must be boolean")
+        if not isinstance(self.active_challenge, bool):
+            raise ValueError("active_challenge must be boolean")
+        try:
+            ObservationMode(self.observation_mode)
+        except ValueError as exc:
+            raise ValueError("observation_mode is invalid") from exc
+
+    def score(self) -> float:
+        self.validate()
+        key_bonus = 0.10 if self.hardware_backed_key else 0.0
+        challenge_bonus = 0.08 if self.active_challenge else 0.0
+        score = (
+            self.relay_resistance * 0.35
+            + self.cluster_confidence * 0.30
+            + self.platform_reliability * 0.25
+            + key_bonus
+            + challenge_bonus
+        )
+        return min(1.0, score)
+
+
 @dataclass(frozen=True)
 class DeviceBinding:
     device_label: str
@@ -58,6 +106,7 @@ class LocalContextSummary:
     rf_entropy_bucket: int
     location_consistency: float
     k_anonymity: int
+    physical_assurance: PhysicalAssurance | None = None
 
     def validate(self) -> None:
         if not self.coarse_cell:
@@ -70,6 +119,8 @@ class LocalContextSummary:
             raise ValueError("location_consistency must be between 0 and 1")
         if self.k_anonymity < 0:
             raise ValueError("k_anonymity must be non-negative")
+        if self.physical_assurance is not None:
+            self.physical_assurance.validate()
 
 
 @dataclass(frozen=True)

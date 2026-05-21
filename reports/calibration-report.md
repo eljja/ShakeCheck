@@ -58,8 +58,21 @@ Target: `P_fake <= 0.0001`
 | 미국 중부 저밀도 | 0.00 | pending_or_anchor_required |
 | 쇼핑몰/상점 anchor | 5.70 | instant_candidate |
 
-## 4. 해석
+## 4. Synthetic platform prior
+
+실측 로그가 아니라 공식 OS 제약과 제품 가정을 반영한 가상 prior다.
+
+| profile | scan reliability | active challenge | hardware key | 권장 사용 |
+|---|---:|---:|---:|---|
+| android_foreground | 0.78 | 0.82 | 0.74 | instant_candidate |
+| android_background | 0.48 | 0.36 | 0.74 | pending_or_fallback |
+| ios_foreground | 0.70 | 0.74 | 0.82 | instant_candidate |
+| ios_background | 0.30 | 0.24 | 0.82 | background_only_not_instant |
+| qr_nfc_fallback | 0.74 | 0.92 | 0.70 | instant_candidate |
+| stationary_node | 0.88 | 0.86 | 0.90 | instant_candidate |
+
+## 5. 해석
 
 - `m_eff=3`은 지역의 bad/colluding 확률이 매우 낮을 때만 충분하다.
 - 고밀도 지역은 즉시 check를 시도할 수 있지만, 저밀도 지역은 pending, anchor, vault-assisted flow가 필요하다.
-- 앱 개발은 UI 가정에서 시작하면 안 되고, 실제 기기 측정으로 이 파라미터를 먼저 보정해야 한다.
+- 이 시뮬레이터의 목표는 실측 보정이 아니라 synthetic prior로 실제 구동 경로를 끝까지 검증하는 것이다.

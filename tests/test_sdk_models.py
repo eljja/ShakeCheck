@@ -7,6 +7,7 @@ from shakecheck_sdk import (
     AuthConfidence,
     DeviceBinding,
     LocalContextSummary,
+    PhysicalAssurance,
     PaymentStateMachine,
     PaymentStatus,
     PublicProofEnvelope,
@@ -25,6 +26,25 @@ class SDKModelTests(unittest.TestCase):
         LocalContextSummary("cell", "time", 5, 0.9, 30).validate()
         with self.assertRaises(ValueError):
             LocalContextSummary("cell", "time", 8, 0.9, 30).validate()
+
+    def test_physical_assurance_validation_and_score(self) -> None:
+        assurance = PhysicalAssurance(
+            relay_resistance=0.8,
+            cluster_confidence=0.7,
+            platform_reliability=0.9,
+            hardware_backed_key=True,
+            active_challenge=True,
+        )
+        self.assertGreater(assurance.score(), 0.7)
+        with self.assertRaises(ValueError):
+            PhysicalAssurance(relay_resistance=1.2, cluster_confidence=0.7, platform_reliability=0.9).validate()
+        with self.assertRaises(ValueError):
+            PhysicalAssurance(
+                relay_resistance=0.8,
+                cluster_confidence=0.7,
+                platform_reliability=0.9,
+                observation_mode="raw_ble_lab",
+            ).validate()
 
     def test_shake_intent_validation(self) -> None:
         ShakeIntent(ActionPurpose.PAYMENT, 10.0, 0.2, "2026-05-10").validate()
@@ -65,4 +85,3 @@ class SDKModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
