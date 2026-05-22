@@ -3,6 +3,9 @@
 Expected CSV columns:
 session_id,label,distance_m,claimed_distance_m,rssi_dbm,latency_ms,active_challenge
 
+Optional CSV column:
+environment_group
+
 Labels are "honest", "relay", or "unknown". Raw device identifiers are not
 part of this schema by design.
 """
@@ -27,11 +30,13 @@ class SensorLogRow:
     rssi_dbm: float
     latency_ms: float
     active_challenge: bool
+    environment_group: str = "default"
 
 
 @dataclass(frozen=True)
 class ObservedSessionResult:
     session_id: str
+    environment_group: str
     label: str
     sample_count: int
     mean_rssi_dbm: float
@@ -73,6 +78,19 @@ class ProportionInterval:
     upper: float
     successes: int
     trials: int
+
+
+@dataclass(frozen=True)
+class StratifiedRiskSummary:
+    environment_group: str
+    sessions: int
+    honest_sessions: int
+    relay_sessions: int
+    false_accept_rate: float
+    relay_nonreject_rate: float
+    false_reject_rate: float
+    avg_honest_score: float
+    avg_relay_score: float
 
 
 def load_sensor_csv(path: str | Path) -> list[SensorLogRow]:
@@ -120,9 +138,12 @@ def evaluate_observed_sessions(
             verdict = "PHYSICAL_REJECT"
         labels = {row.label for row in session_rows}
         label = labels.pop() if len(labels) == 1 else "unknown"
+        environment_groups = {row.environment_group for row in session_rows}
+        environment_group = environment_groups.pop() if len(environment_groups) == 1 else "mixed"
         results.append(
             ObservedSessionResult(
                 session_id=session_id,
+                environment_group=environment_group,
                 label=label,
                 sample_count=len(session_rows),
                 mean_rssi_dbm=mean_rssi,
@@ -156,6 +177,43 @@ def summarize_sensor_calibration(results: Iterable[ObservedSessionResult]) -> Se
         pending_rate=len(pending) / max(1, len(items)),
         avg_honest_score=_avg(item.relay_resistance for item in honest) if honest else 0.0,
         avg_relay_score=_avg(item.relay_resistance for item in relay) if relay else 0.0,
+    )
+
+
+def stratify_sensor_risk(results: Iterable[ObservedSessionResult]) -> list[StratifiedRiskSummary]:
+    buckets: dict[str, list[ObservedSessionResult]] = {}
+    for result in results:
+        buckets.setdefault(result.environment_group, []).append(result)
+    summaries: list[StratifiedRiskSummary] = []
+    for environment_group, items in sorted(buckets.items()):
+        honest = [item for item in items if item.label == "honest"]
+        relay = [item for item in items if item.label == "relay"]
+        false_accepts = [item for item in relay if item.verdict == "PHYSICAL_OK"]
+        relay_nonrejects = [item for item in relay if item.verdict != "PHYSICAL_REJECT"]
+        false_rejects = [item for item in honest if item.verdict == "PHYSICAL_REJECT"]
+        summaries.append(
+            StratifiedRiskSummary(
+                environment_group=environment_group,
+                sessions=len(items),
+                honest_sessions=len(honest),
+                relay_sessions=len(relay),
+                false_accept_rate=len(false_accepts) / max(1, len(relay)),
+                relay_nonreject_rate=len(relay_nonrejects) / max(1, len(relay)),
+                false_reject_rate=len(false_rejects) / max(1, len(honest)),
+                avg_honest_score=_avg(item.relay_resistance for item in honest) if honest else 0.0,
+                avg_relay_score=_avg(item.relay_resistance for item in relay) if relay else 0.0,
+            )
+        )
+    return summaries
+
+
+def worst_stratified_risk(results: Iterable[ObservedSessionResult]) -> StratifiedRiskSummary | None:
+    summaries = stratify_sensor_risk(results)
+    if not summaries:
+        return None
+    return max(
+        summaries,
+        key=lambda item: (item.false_accept_rate, item.relay_nonreject_rate, item.false_reject_rate, -item.sessions),
     )
 
 
@@ -237,13 +295,13 @@ def zero_observation_sample_size(*, target_upper_rate: float, confidence: float 
 def built_in_sensor_rows() -> list[SensorLogRow]:
     rows: list[SensorLogRow] = []
     for index, rssi in enumerate((-64.1, -63.2, -66.0, -62.8, -65.5, -64.0)):
-        rows.append(SensorLogRow("honest-near-1", "honest", 2.0, 2.2, rssi, 19.0 + index % 2, True))
+        rows.append(SensorLogRow("honest-near-1", "honest", 2.0, 2.2, rssi, 19.0 + index % 2, True, "indoor-open"))
     for index, rssi in enumerate((-70.2, -72.1, -68.8, -71.5, -69.7, -70.5)):
-        rows.append(SensorLogRow("honest-room-1", "honest", 5.0, 5.5, rssi, 21.0 + index % 3, True))
+        rows.append(SensorLogRow("honest-room-1", "honest", 5.0, 5.5, rssi, 21.0 + index % 3, True, "indoor-open"))
     for index, rssi in enumerate((-91.0, -88.5, -93.2, -89.7, -92.4, -90.3)):
-        rows.append(SensorLogRow("relay-long-1", "relay", 45.0, 2.0, rssi, 155.0 + index * 4, True))
+        rows.append(SensorLogRow("relay-long-1", "relay", 45.0, 2.0, rssi, 155.0 + index * 4, True, "outdoor-long"))
     for index, rssi in enumerate((-79.0, -76.5, -81.2, -78.7, -82.4, -80.3)):
-        rows.append(SensorLogRow("relay-soft-1", "relay", 18.0, 6.0, rssi, 58.0 + index * 2, True))
+        rows.append(SensorLogRow("relay-soft-1", "relay", 18.0, 6.0, rssi, 58.0 + index * 2, True, "indoor-obstructed"))
     return rows
 
 
@@ -253,6 +311,8 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     summary = summarize_sensor_calibration(results)
     threshold_evaluations = sweep_instant_thresholds(results)
     recommended = recommend_instant_threshold(results)
+    strata = stratify_sensor_risk(results)
+    worst_stratum = worst_stratified_risk(results)
     relay = [item for item in results if item.label == "relay"]
     honest = [item for item in results if item.label == "honest"]
     false_accepts = [item for item in relay if item.relay_resistance >= recommended.threshold]
@@ -267,6 +327,8 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
         "## 1. 데이터 스키마",
         "",
         "`session_id,label,distance_m,claimed_distance_m,rssi_dbm,latency_ms,active_challenge`",
+        "",
+        "선택 필드: `environment_group`",
         "",
         "이 스키마에는 raw device id, raw MAC, 위치 이력, 사회적 연결이 포함되지 않는다.",
         "",
@@ -286,15 +348,16 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
         f"| recommended instant threshold | {recommended.threshold:.2f} |",
         f"| false accept 95% CI at recommended threshold | {false_accept_ci.lower:.1%} - {false_accept_ci.upper:.1%} |",
         f"| false reject 95% CI at recommended threshold | {false_reject_ci.lower:.1%} - {false_reject_ci.upper:.1%} |",
+        f"| worst environment group | {worst_stratum.environment_group if worst_stratum else 'n/a'} |",
         "",
         "## 3. 세션별 결과",
         "",
-        "| session | label | samples | score | verdict | inferred m | latency ms |",
-        "|---|---|---:|---:|---|---:|---:|",
+        "| session | group | label | samples | score | verdict | inferred m | latency ms |",
+        "|---|---|---|---:|---:|---|---:|---:|",
     ]
     for result in results:
         lines.append(
-            f"| {result.session_id} | {result.label} | {result.sample_count} | "
+            f"| {result.session_id} | {result.environment_group} | {result.label} | {result.sample_count} | "
             f"{result.relay_resistance:.3f} | {result.verdict} | "
             f"{result.inferred_distance_m:.2f} | {result.mean_latency_ms:.1f} |"
         )
@@ -315,7 +378,24 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     lines.extend(
         [
             "",
-            "## 5. Sample size guardrail",
+            "## 5. Stratified risk",
+            "",
+            "| group | sessions | honest | relay | false accept | relay nonreject | false reject | avg honest | avg relay |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for item in strata:
+        lines.append(
+            f"| {item.environment_group} | {item.sessions} | {item.honest_sessions} | {item.relay_sessions} | "
+            f"{item.false_accept_rate:.1%} | {item.relay_nonreject_rate:.1%} | {item.false_reject_rate:.1%} | "
+            f"{item.avg_honest_score:.3f} | {item.avg_relay_score:.3f} |"
+        )
+    lines.extend(
+        [
+            "",
+            "환경별 그룹은 coarse test condition만 담아야 하며, 위치 이력이나 안정 기기 식별자를 포함하면 안 된다. 공개 승인 기준은 전체 평균이 아니라 최악 그룹이 목표 위험을 통과해야 한다.",
+            "",
+            "## 6. Sample size guardrail",
             "",
             "| 목표 주장 | 실패 0건일 때 필요한 공격/정상 세션 수 |",
             "|---|---:|",
@@ -325,12 +405,13 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
             "",
             "실패가 0건이어도 표본이 작으면 안전을 주장할 수 없다. 위 표는 독립 표본이라는 단순 가정에서 필요한 최소 규모다.",
             "",
-            "## 6. 개발 판단",
+            "## 7. 개발 판단",
             "",
             "- false accept가 높으면 즉시 승인 threshold를 올리고 active challenge 또는 UWB/QR fallback을 요구해야 한다.",
             "- false reject가 높으면 결제 실패가 아니라 pending/fallback UX로 흡수해야 한다.",
             "- 권장 threshold는 false accept를 false reject보다 훨씬 비싸게 보는 비용 함수로 선택한다.",
             "- confidence interval 상한이 목표 위험보다 낮아지기 전까지 공개 결제망의 즉시 승인을 주장하면 안 된다.",
+            "- 환경별 최악 그룹이 기준을 통과하지 못하면 전체 평균이 좋아도 public rollout을 막아야 한다.",
             "- 이 리포트가 Android/iOS 실측 로그로 주기적으로 갱신되어야 공개 결제망 파라미터를 주장할 수 있다.",
         ]
     )
@@ -346,6 +427,7 @@ def _row_from_dict(row: dict[str, str]) -> SensorLogRow:
         rssi_dbm=float(row["rssi_dbm"]),
         latency_ms=float(row["latency_ms"]),
         active_challenge=row.get("active_challenge", "true").lower() in {"1", "true", "yes", "y"},
+        environment_group=row.get("environment_group", "default") or "default",
     )
 
 

@@ -10,9 +10,11 @@ from shakecheck_sim.measured_logs import (
     load_sensor_csv,
     recommend_instant_threshold,
     render_sensor_calibration_report,
+    stratify_sensor_risk,
     summarize_sensor_calibration,
     sweep_instant_thresholds,
     wilson_interval,
+    worst_stratified_risk,
     zero_observation_sample_size,
 )
 
@@ -41,6 +43,20 @@ class MeasuredLogsTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0].session_id, "s1")
         self.assertTrue(rows[0].active_challenge)
+        self.assertEqual(rows[0].environment_group, "default")
+
+    def test_load_sensor_csv_accepts_optional_environment_group(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sensor.csv"
+            path.write_text(
+                "session_id,label,distance_m,claimed_distance_m,rssi_dbm,latency_ms,active_challenge,environment_group\n"
+                "s1,honest,2.0,2.1,-64.0,19.0,true,indoor\n",
+                encoding="utf-8",
+            )
+
+            rows = load_sensor_csv(path)
+
+        self.assertEqual(rows[0].environment_group, "indoor")
 
     def test_report_documents_privacy_safe_schema(self) -> None:
         report = render_sensor_calibration_report()
@@ -50,6 +66,7 @@ class MeasuredLogsTests(unittest.TestCase):
         self.assertIn("false accept rate", report)
         self.assertIn("Threshold sweep", report)
         self.assertIn("Sample size guardrail", report)
+        self.assertIn("Stratified risk", report)
         self.assertIn("95% CI", report)
 
     def test_threshold_sweep_recommends_bounded_threshold(self) -> None:
@@ -73,6 +90,15 @@ class MeasuredLogsTests(unittest.TestCase):
         strict = zero_observation_sample_size(target_upper_rate=0.01)
 
         self.assertGreater(strict, loose)
+
+    def test_stratified_risk_reports_worst_environment_group(self) -> None:
+        results = evaluate_observed_sessions(built_in_sensor_rows())
+        strata = stratify_sensor_risk(results)
+        worst = worst_stratified_risk(results)
+
+        self.assertGreaterEqual(len(strata), 2)
+        self.assertIsNotNone(worst)
+        self.assertIn(worst.environment_group, {item.environment_group for item in strata})
 
 
 if __name__ == "__main__":
