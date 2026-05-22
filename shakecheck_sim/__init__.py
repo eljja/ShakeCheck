@@ -7,6 +7,7 @@ __all__ = [
     "feasibility",
     "gui",
     "local_proof",
+    "measured_logs",
     "offline_echeck",
     "payment_network",
     "privacy",

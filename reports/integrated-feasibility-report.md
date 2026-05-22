@@ -12,7 +12,7 @@ seed: `20260522`
 | Offline conflict dispute | 27.3% | 자동 판정이 위험해 보류한 비율 |
 | Blind treasure match | 17.0% | 무작위 근접 link에서 보물 match가 난 비율 |
 | Blind treasure false reveal | 0.0% | commitment 구조상 false reveal은 0이어야 함 |
-| Honest sensor physical ok | 91.0% | 정상 근접 probe가 즉시 물리 통과한 비율 |
+| Honest sensor physical ok | 70.3% | 정상 근접 probe가 즉시 물리 통과한 비율 |
 | Relay sensor reject | 69.0% | 장거리 relay probe를 거절한 비율 |
 
 ## 2. 개발 판단

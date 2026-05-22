@@ -29,6 +29,7 @@ from .offline_echeck import render_offline_echeck_report
 from .payment_network import render_payment_readiness_report
 from .longrun import run_resumable_simulation
 from .gui import render_simulator_gui
+from .measured_logs import render_sensor_calibration_report
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
@@ -215,6 +216,15 @@ def cmd_payment_readiness(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sensor_calibrate(args: argparse.Namespace) -> int:
+    report = render_sensor_calibration_report(args.input)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -277,6 +287,11 @@ def build_parser() -> argparse.ArgumentParser:
     payment.add_argument("--seed", type=int, default=20260523)
     payment.add_argument("--out", default="reports/payment-readiness-report.md")
     payment.set_defaults(func=cmd_payment_readiness)
+
+    sensor = sub.add_parser("sensor-calibrate", help="write measured sensor calibration report")
+    sensor.add_argument("--input", default=None, help="optional CSV log path")
+    sensor.add_argument("--out", default="reports/sensor-calibration-report.md")
+    sensor.set_defaults(func=cmd_sensor_calibrate)
     return parser
 
 

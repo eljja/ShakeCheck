@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from shakecheck_sim.measured_logs import (
+    built_in_sensor_rows,
+    evaluate_observed_sessions,
+    load_sensor_csv,
+    render_sensor_calibration_report,
+    summarize_sensor_calibration,
+)
+
+
+class MeasuredLogsTests(unittest.TestCase):
+    def test_built_in_rows_have_honest_and_relay_sessions(self) -> None:
+        results = evaluate_observed_sessions(built_in_sensor_rows())
+        summary = summarize_sensor_calibration(results)
+
+        self.assertGreaterEqual(summary.honest_sessions, 1)
+        self.assertGreaterEqual(summary.relay_sessions, 1)
+        self.assertLess(summary.avg_relay_score, summary.avg_honest_score)
+
+    def test_load_sensor_csv(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sensor.csv"
+            path.write_text(
+                "session_id,label,distance_m,claimed_distance_m,rssi_dbm,latency_ms,active_challenge\n"
+                "s1,honest,2.0,2.1,-64.0,19.0,true\n"
+                "s1,honest,2.0,2.1,-65.0,20.0,true\n",
+                encoding="utf-8",
+            )
+
+            rows = load_sensor_csv(path)
+
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0].session_id, "s1")
+        self.assertTrue(rows[0].active_challenge)
+
+    def test_report_documents_privacy_safe_schema(self) -> None:
+        report = render_sensor_calibration_report()
+
+        self.assertIn("Sensor Calibration", report)
+        self.assertIn("raw device id", report)
+        self.assertIn("false accept rate", report)
+
+
+if __name__ == "__main__":
+    unittest.main()

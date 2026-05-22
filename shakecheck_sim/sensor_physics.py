@@ -83,7 +83,7 @@ def evaluate_physical_probe(
         + active_bonus
     )
 
-    if relay_resistance >= 0.72:
+    if relay_resistance >= 0.78:
         verdict = "PHYSICAL_OK"
     elif relay_resistance >= 0.50:
         verdict = "PHYSICAL_PENDING"
