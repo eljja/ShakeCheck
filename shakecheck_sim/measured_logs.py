@@ -66,6 +66,15 @@ class ThresholdEvaluation:
     cost: float
 
 
+@dataclass(frozen=True)
+class ProportionInterval:
+    observed: float
+    lower: float
+    upper: float
+    successes: int
+    trials: int
+
+
 def load_sensor_csv(path: str | Path) -> list[SensorLogRow]:
     with Path(path).open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -197,6 +206,34 @@ def recommend_instant_threshold(results: Iterable[ObservedSessionResult]) -> Thr
     return min(evaluations, key=lambda item: (item.cost, item.false_accept_rate, item.false_reject_rate, item.threshold))
 
 
+def wilson_interval(successes: int, trials: int, *, z: float = 1.96) -> ProportionInterval:
+    if trials <= 0:
+        return ProportionInterval(0.0, 0.0, 1.0, successes, trials)
+    p_hat = successes / trials
+    denom = 1.0 + (z * z) / trials
+    center = (p_hat + (z * z) / (2.0 * trials)) / denom
+    margin = (
+        z
+        * math.sqrt((p_hat * (1.0 - p_hat) / trials) + (z * z) / (4.0 * trials * trials))
+        / denom
+    )
+    return ProportionInterval(
+        observed=p_hat,
+        lower=max(0.0, center - margin),
+        upper=min(1.0, center + margin),
+        successes=successes,
+        trials=trials,
+    )
+
+
+def zero_observation_sample_size(*, target_upper_rate: float, confidence: float = 0.95) -> int:
+    if not 0.0 < target_upper_rate < 1.0:
+        raise ValueError("target_upper_rate must be between 0 and 1")
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must be between 0 and 1")
+    return math.ceil(math.log(1.0 - confidence) / math.log(1.0 - target_upper_rate))
+
+
 def built_in_sensor_rows() -> list[SensorLogRow]:
     rows: list[SensorLogRow] = []
     for index, rssi in enumerate((-64.1, -63.2, -66.0, -62.8, -65.5, -64.0)):
@@ -216,6 +253,12 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     summary = summarize_sensor_calibration(results)
     threshold_evaluations = sweep_instant_thresholds(results)
     recommended = recommend_instant_threshold(results)
+    relay = [item for item in results if item.label == "relay"]
+    honest = [item for item in results if item.label == "honest"]
+    false_accepts = [item for item in relay if item.relay_resistance >= recommended.threshold]
+    false_rejects = [item for item in honest if item.relay_resistance < 0.50]
+    false_accept_ci = wilson_interval(len(false_accepts), len(relay))
+    false_reject_ci = wilson_interval(len(false_rejects), len(honest))
     lines = [
         "# ShakeCheck Sensor Calibration Report",
         "",
@@ -241,6 +284,8 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
         f"| avg honest score | {summary.avg_honest_score:.3f} |",
         f"| avg relay score | {summary.avg_relay_score:.3f} |",
         f"| recommended instant threshold | {recommended.threshold:.2f} |",
+        f"| false accept 95% CI at recommended threshold | {false_accept_ci.lower:.1%} - {false_accept_ci.upper:.1%} |",
+        f"| false reject 95% CI at recommended threshold | {false_reject_ci.lower:.1%} - {false_reject_ci.upper:.1%} |",
         "",
         "## 3. 세션별 결과",
         "",
@@ -270,11 +315,22 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     lines.extend(
         [
             "",
-            "## 5. 개발 판단",
+            "## 5. Sample size guardrail",
+            "",
+            "| 목표 주장 | 실패 0건일 때 필요한 공격/정상 세션 수 |",
+            "|---|---:|",
+            f"| false accept < 5% with 95% confidence | {zero_observation_sample_size(target_upper_rate=0.05)} |",
+            f"| false accept < 1% with 95% confidence | {zero_observation_sample_size(target_upper_rate=0.01)} |",
+            f"| false accept < 0.1% with 95% confidence | {zero_observation_sample_size(target_upper_rate=0.001)} |",
+            "",
+            "실패가 0건이어도 표본이 작으면 안전을 주장할 수 없다. 위 표는 독립 표본이라는 단순 가정에서 필요한 최소 규모다.",
+            "",
+            "## 6. 개발 판단",
             "",
             "- false accept가 높으면 즉시 승인 threshold를 올리고 active challenge 또는 UWB/QR fallback을 요구해야 한다.",
             "- false reject가 높으면 결제 실패가 아니라 pending/fallback UX로 흡수해야 한다.",
             "- 권장 threshold는 false accept를 false reject보다 훨씬 비싸게 보는 비용 함수로 선택한다.",
+            "- confidence interval 상한이 목표 위험보다 낮아지기 전까지 공개 결제망의 즉시 승인을 주장하면 안 된다.",
             "- 이 리포트가 Android/iOS 실측 로그로 주기적으로 갱신되어야 공개 결제망 파라미터를 주장할 수 있다.",
         ]
     )

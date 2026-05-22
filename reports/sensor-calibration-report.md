@@ -22,6 +22,8 @@
 | avg honest score | 0.921 |
 | avg relay score | 0.573 |
 | recommended instant threshold | 0.75 |
+| false accept 95% CI at recommended threshold | 0.0% - 65.8% |
+| false reject 95% CI at recommended threshold | 0.0% - 65.8% |
 
 ## 3. 세션별 결과
 
@@ -45,9 +47,20 @@
 | 0.85 | 0.0% | 0.0% | 25.0% | 0.087 |
 | 0.90 | 0.0% | 0.0% | 50.0% | 0.175 |
 
-## 5. 개발 판단
+## 5. Sample size guardrail
+
+| 목표 주장 | 실패 0건일 때 필요한 공격/정상 세션 수 |
+|---|---:|
+| false accept < 5% with 95% confidence | 59 |
+| false accept < 1% with 95% confidence | 299 |
+| false accept < 0.1% with 95% confidence | 2995 |
+
+실패가 0건이어도 표본이 작으면 안전을 주장할 수 없다. 위 표는 독립 표본이라는 단순 가정에서 필요한 최소 규모다.
+
+## 6. 개발 판단
 
 - false accept가 높으면 즉시 승인 threshold를 올리고 active challenge 또는 UWB/QR fallback을 요구해야 한다.
 - false reject가 높으면 결제 실패가 아니라 pending/fallback UX로 흡수해야 한다.
 - 권장 threshold는 false accept를 false reject보다 훨씬 비싸게 보는 비용 함수로 선택한다.
+- confidence interval 상한이 목표 위험보다 낮아지기 전까지 공개 결제망의 즉시 승인을 주장하면 안 된다.
 - 이 리포트가 Android/iOS 실측 로그로 주기적으로 갱신되어야 공개 결제망 파라미터를 주장할 수 있다.

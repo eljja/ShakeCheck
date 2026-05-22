@@ -12,6 +12,8 @@ from shakecheck_sim.measured_logs import (
     render_sensor_calibration_report,
     summarize_sensor_calibration,
     sweep_instant_thresholds,
+    wilson_interval,
+    zero_observation_sample_size,
 )
 
 
@@ -47,6 +49,8 @@ class MeasuredLogsTests(unittest.TestCase):
         self.assertIn("raw device id", report)
         self.assertIn("false accept rate", report)
         self.assertIn("Threshold sweep", report)
+        self.assertIn("Sample size guardrail", report)
+        self.assertIn("95% CI", report)
 
     def test_threshold_sweep_recommends_bounded_threshold(self) -> None:
         results = evaluate_observed_sessions(built_in_sensor_rows())
@@ -57,6 +61,18 @@ class MeasuredLogsTests(unittest.TestCase):
         self.assertGreaterEqual(recommended.threshold, 0.60)
         self.assertLessEqual(recommended.threshold, 0.90)
         self.assertEqual(recommended.false_accept_rate, 0.0)
+
+    def test_wilson_interval_keeps_zero_observations_uncertain(self) -> None:
+        interval = wilson_interval(0, 2)
+
+        self.assertEqual(interval.observed, 0.0)
+        self.assertGreater(interval.upper, 0.0)
+
+    def test_zero_observation_sample_size_grows_for_stricter_targets(self) -> None:
+        loose = zero_observation_sample_size(target_upper_rate=0.05)
+        strict = zero_observation_sample_size(target_upper_rate=0.01)
+
+        self.assertGreater(strict, loose)
 
 
 if __name__ == "__main__":
