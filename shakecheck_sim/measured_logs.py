@@ -57,6 +57,15 @@ class SensorCalibrationSummary:
     avg_relay_score: float
 
 
+@dataclass(frozen=True)
+class ThresholdEvaluation:
+    threshold: float
+    false_accept_rate: float
+    false_reject_rate: float
+    pending_rate: float
+    cost: float
+
+
 def load_sensor_csv(path: str | Path) -> list[SensorLogRow]:
     with Path(path).open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -141,6 +150,53 @@ def summarize_sensor_calibration(results: Iterable[ObservedSessionResult]) -> Se
     )
 
 
+def sweep_instant_thresholds(
+    results: Iterable[ObservedSessionResult],
+    *,
+    thresholds: Iterable[float] | None = None,
+    false_accept_weight: float = 8.0,
+    false_reject_weight: float = 1.0,
+    pending_weight: float = 0.35,
+    reject_threshold: float = 0.50,
+) -> list[ThresholdEvaluation]:
+    items = list(results)
+    thresholds = thresholds or (0.60, 0.65, 0.70, 0.75, 0.78, 0.80, 0.85, 0.90)
+    honest = [item for item in items if item.label == "honest"]
+    relay = [item for item in items if item.label == "relay"]
+    evaluations: list[ThresholdEvaluation] = []
+    for threshold in thresholds:
+        false_accepts = [item for item in relay if item.relay_resistance >= threshold]
+        false_rejects = [item for item in honest if item.relay_resistance < reject_threshold]
+        pending = [
+            item
+            for item in items
+            if reject_threshold <= item.relay_resistance < threshold
+        ]
+        false_accept_rate = len(false_accepts) / max(1, len(relay))
+        false_reject_rate = len(false_rejects) / max(1, len(honest))
+        pending_rate = len(pending) / max(1, len(items))
+        cost = (
+            false_accept_weight * false_accept_rate
+            + false_reject_weight * false_reject_rate
+            + pending_weight * pending_rate
+        )
+        evaluations.append(
+            ThresholdEvaluation(
+                threshold=threshold,
+                false_accept_rate=false_accept_rate,
+                false_reject_rate=false_reject_rate,
+                pending_rate=pending_rate,
+                cost=cost,
+            )
+        )
+    return evaluations
+
+
+def recommend_instant_threshold(results: Iterable[ObservedSessionResult]) -> ThresholdEvaluation:
+    evaluations = sweep_instant_thresholds(results)
+    return min(evaluations, key=lambda item: (item.cost, item.false_accept_rate, item.false_reject_rate, item.threshold))
+
+
 def built_in_sensor_rows() -> list[SensorLogRow]:
     rows: list[SensorLogRow] = []
     for index, rssi in enumerate((-64.1, -63.2, -66.0, -62.8, -65.5, -64.0)):
@@ -158,6 +214,8 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     rows = load_sensor_csv(path) if path else built_in_sensor_rows()
     results = evaluate_observed_sessions(rows)
     summary = summarize_sensor_calibration(results)
+    threshold_evaluations = sweep_instant_thresholds(results)
+    recommended = recommend_instant_threshold(results)
     lines = [
         "# ShakeCheck Sensor Calibration Report",
         "",
@@ -182,6 +240,7 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
         f"| pending rate | {summary.pending_rate:.1%} |",
         f"| avg honest score | {summary.avg_honest_score:.3f} |",
         f"| avg relay score | {summary.avg_relay_score:.3f} |",
+        f"| recommended instant threshold | {recommended.threshold:.2f} |",
         "",
         "## 3. 세션별 결과",
         "",
@@ -197,10 +256,25 @@ def render_sensor_calibration_report(path: str | Path | None = None) -> str:
     lines.extend(
         [
             "",
-            "## 4. 개발 판단",
+            "## 4. Threshold sweep",
+            "",
+            "| instant threshold | false accept | false reject | pending | weighted cost |",
+            "|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for item in threshold_evaluations:
+        lines.append(
+            f"| {item.threshold:.2f} | {item.false_accept_rate:.1%} | "
+            f"{item.false_reject_rate:.1%} | {item.pending_rate:.1%} | {item.cost:.3f} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## 5. 개발 판단",
             "",
             "- false accept가 높으면 즉시 승인 threshold를 올리고 active challenge 또는 UWB/QR fallback을 요구해야 한다.",
             "- false reject가 높으면 결제 실패가 아니라 pending/fallback UX로 흡수해야 한다.",
+            "- 권장 threshold는 false accept를 false reject보다 훨씬 비싸게 보는 비용 함수로 선택한다.",
             "- 이 리포트가 Android/iOS 실측 로그로 주기적으로 갱신되어야 공개 결제망 파라미터를 주장할 수 있다.",
         ]
     )

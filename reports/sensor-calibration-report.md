@@ -21,6 +21,7 @@
 | pending rate | 25.0% |
 | avg honest score | 0.921 |
 | avg relay score | 0.573 |
+| recommended instant threshold | 0.75 |
 
 ## 3. 세션별 결과
 
@@ -31,8 +32,22 @@
 | relay-long-1 | relay | 6 | 0.400 | PHYSICAL_REJECT | 28.04 | 165.0 |
 | relay-soft-1 | relay | 6 | 0.746 | PHYSICAL_PENDING | 8.71 | 63.0 |
 
-## 4. 개발 판단
+## 4. Threshold sweep
+
+| instant threshold | false accept | false reject | pending | weighted cost |
+|---:|---:|---:|---:|---:|
+| 0.60 | 50.0% | 0.0% | 0.0% | 4.000 |
+| 0.65 | 50.0% | 0.0% | 0.0% | 4.000 |
+| 0.70 | 50.0% | 0.0% | 0.0% | 4.000 |
+| 0.75 | 0.0% | 0.0% | 25.0% | 0.087 |
+| 0.78 | 0.0% | 0.0% | 25.0% | 0.087 |
+| 0.80 | 0.0% | 0.0% | 25.0% | 0.087 |
+| 0.85 | 0.0% | 0.0% | 25.0% | 0.087 |
+| 0.90 | 0.0% | 0.0% | 50.0% | 0.175 |
+
+## 5. 개발 판단
 
 - false accept가 높으면 즉시 승인 threshold를 올리고 active challenge 또는 UWB/QR fallback을 요구해야 한다.
 - false reject가 높으면 결제 실패가 아니라 pending/fallback UX로 흡수해야 한다.
+- 권장 threshold는 false accept를 false reject보다 훨씬 비싸게 보는 비용 함수로 선택한다.
 - 이 리포트가 Android/iOS 실측 로그로 주기적으로 갱신되어야 공개 결제망 파라미터를 주장할 수 있다.

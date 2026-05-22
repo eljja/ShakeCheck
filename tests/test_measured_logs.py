@@ -8,8 +8,10 @@ from shakecheck_sim.measured_logs import (
     built_in_sensor_rows,
     evaluate_observed_sessions,
     load_sensor_csv,
+    recommend_instant_threshold,
     render_sensor_calibration_report,
     summarize_sensor_calibration,
+    sweep_instant_thresholds,
 )
 
 
@@ -44,6 +46,17 @@ class MeasuredLogsTests(unittest.TestCase):
         self.assertIn("Sensor Calibration", report)
         self.assertIn("raw device id", report)
         self.assertIn("false accept rate", report)
+        self.assertIn("Threshold sweep", report)
+
+    def test_threshold_sweep_recommends_bounded_threshold(self) -> None:
+        results = evaluate_observed_sessions(built_in_sensor_rows())
+        evaluations = sweep_instant_thresholds(results)
+        recommended = recommend_instant_threshold(results)
+
+        self.assertGreater(len(evaluations), 1)
+        self.assertGreaterEqual(recommended.threshold, 0.60)
+        self.assertLessEqual(recommended.threshold, 0.90)
+        self.assertEqual(recommended.false_accept_rate, 0.0)
 
 
 if __name__ == "__main__":
