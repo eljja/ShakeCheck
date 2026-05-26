@@ -26,6 +26,7 @@ class StationaryServerConfig:
     listen_host: str = "127.0.0.1"
     listen_port: int = 8765
     storage_dir: str = "reports/stationary-store"
+    ingest_token: str | None = None
     enable_pc_vault: bool = True
     enable_stationary_witness: bool = True
     enable_settlement_relay: bool = True
@@ -40,6 +41,8 @@ class StationaryServerConfig:
             raise ValueError("listen_port is invalid")
         if not self.storage_dir:
             raise ValueError("storage_dir is required")
+        if self.ingest_token is not None and len(self.ingest_token) < 12:
+            raise ValueError("ingest_token must be at least 12 characters")
 
 
 @dataclass
@@ -62,6 +65,7 @@ class StationaryServerState:
             "pending_receipts": self.pending_receipts + counts["receipt"],
             "pending_echecks": self.pending_echecks + counts["echeck"],
             "calibration_rows": self.calibration_rows + counts["calibration"],
+            "auth_required": self.config.ingest_token is not None,
             "warnings": list(self.warnings),
         }
 

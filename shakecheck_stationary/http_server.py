@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hmac
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,6 +13,7 @@ from .server import StationaryServerConfig, StationaryServerState
 from .storage import IngestKind, IngestRecord, StationaryStore
 
 MAX_BODY_BYTES = 128 * 1024
+AUTH_HEADER = "X-ShakeCheck-Token"
 
 
 class StationaryHttpServer(ThreadingHTTPServer):
@@ -36,6 +38,9 @@ class StationaryRequestHandler(BaseHTTPRequestHandler):
         kind = _kind_for_path(self.path)
         if kind is None:
             self._write_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            return
+        if not self._authorized():
+            self._write_json(HTTPStatus.UNAUTHORIZED, {"accepted": False, "error": "missing_or_invalid_pairing_token"})
             return
         try:
             payload = self._read_json_body()
@@ -70,6 +75,15 @@ class StationaryRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _authorized(self) -> bool:
+        expected = self.server.config.ingest_token
+        if expected is None:
+            return True
+        supplied = self.headers.get(AUTH_HEADER)
+        if supplied is None:
+            return False
+        return hmac.compare_digest(supplied, expected)
 
 
 def build_http_server(config: StationaryServerConfig) -> StationaryHttpServer:

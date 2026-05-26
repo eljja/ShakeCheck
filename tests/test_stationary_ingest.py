@@ -47,6 +47,7 @@ class StationaryIngestTests(unittest.TestCase):
                 listen_host="127.0.0.1",
                 listen_port=0,
                 storage_dir=tmp,
+                ingest_token="test-token-12345",
             )
             server = build_http_server(config)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -58,7 +59,7 @@ class StationaryIngestTests(unittest.TestCase):
                 request = urllib.request.Request(
                     f"{base}/ingest/receipt",
                     data=ingest_payload,
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-ShakeCheck-Token": "test-token-12345"},
                     method="POST",
                 )
                 with urllib.request.urlopen(request, timeout=5) as response:
@@ -80,6 +81,7 @@ class StationaryIngestTests(unittest.TestCase):
                 listen_host="127.0.0.1",
                 listen_port=0,
                 storage_dir=tmp,
+                ingest_token="test-token-12345",
             )
             server = build_http_server(config)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -89,7 +91,7 @@ class StationaryIngestTests(unittest.TestCase):
                 request = urllib.request.Request(
                     f"http://{host}:{port}/ingest/receipt",
                     data=json.dumps({"ble_mac": "aa:bb"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-ShakeCheck-Token": "test-token-12345"},
                     method="POST",
                 )
                 with self.assertRaises(urllib.error.HTTPError) as error:
@@ -99,6 +101,60 @@ class StationaryIngestTests(unittest.TestCase):
                 server.server_close()
 
             self.assertEqual(error.exception.code, 400)
+
+    def test_http_rejects_missing_pairing_token(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = StationaryServerConfig(
+                platform="linux",
+                node_id="linux-test",
+                listen_host="127.0.0.1",
+                listen_port=0,
+                storage_dir=tmp,
+                ingest_token="test-token-12345",
+            )
+            server = build_http_server(config)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            host, port = server.server_address
+            try:
+                request = urllib.request.Request(
+                    f"http://{host}:{port}/ingest/receipt",
+                    data=json.dumps({"event_id": "evt-1"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=5)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+            self.assertEqual(error.exception.code, 401)
+
+    def test_status_reports_auth_required_without_revealing_token(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = StationaryServerConfig(
+                platform="linux",
+                node_id="linux-test",
+                listen_host="127.0.0.1",
+                listen_port=0,
+                storage_dir=tmp,
+                ingest_token="test-token-12345",
+            )
+            server = build_http_server(config)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            host, port = server.server_address
+            try:
+                with urllib.request.urlopen(f"http://{host}:{port}/status", timeout=5) as response:
+                    status = json.loads(response.read().decode("utf-8"))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+            encoded = json.dumps(status)
+            self.assertTrue(status["auth_required"])
+            self.assertNotIn("test-token-12345", encoded)
 
 
 if __name__ == "__main__":

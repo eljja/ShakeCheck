@@ -97,13 +97,21 @@ POST /ingest/echeck
 POST /ingest/calibration
 ```
 
+`POST /ingest/*`는 파일럿에서도 pairing token을 요구해야 한다.
+
+```text
+X-ShakeCheck-Token: <local pairing token>
+```
+
+`GET /status`는 공개 manifest와 큐 상태만 반환하며 pairing token을 반환하지 않는다.
+
 모든 ingest payload는 raw GPS, raw BLE/Wi-Fi identifier, MAC/BSSID/SSID, social graph marker를 포함하면 거절한다.
 
 아직 남은 작업:
 
 - dashboard
 - vault approval UI
-- authenticated local pairing
+- pairing token rotation and QR-based pairing
 - reward/settlement queue
 - transport encryption and service discovery
 

@@ -68,6 +68,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
 
         self.assertEqual(payload["manifest"]["role"], "linux_stationary")
         self.assertEqual(payload["manifest"]["privacy_policy"], "no_raw_device_location_social")
+        self.assertFalse(payload["auth_required"])
 
     def test_stationary_state_public_status_has_no_raw_markers(self) -> None:
         state = StationaryServerState(StationaryServerConfig(platform="macos", node_id="mac-dev"))
@@ -75,6 +76,22 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
 
         self.assertNotIn("raw_gps", encoded)
         self.assertNotIn("raw_ble", encoded)
+
+    def test_android_relay_contract_declares_pairing_header(self) -> None:
+        source = (
+            ROOT / "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayContract.kt"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("X-ShakeCheck-Token", source)
+        self.assertIn("requestHeaders", source)
+
+    def test_apple_relay_contract_declares_pairing_header(self) -> None:
+        source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("X-ShakeCheck-Token", source)
+        self.assertIn("requestHeaders", source)
 
 
 if __name__ == "__main__":
