@@ -13,7 +13,15 @@ Prototype command:
 
 ```bash
 python -m shakecheck_stationary.cli status --platform linux --node-id linux-stationary-dev
+python -m shakecheck_stationary.cli serve --platform linux --node-id linux-stationary-dev --port 8765
 ```
+
+Local pilot API:
+
+- `GET /status`
+- `POST /ingest/receipt`
+- `POST /ingest/echeck`
+- `POST /ingest/calibration`
 
 Operational constraints:
 

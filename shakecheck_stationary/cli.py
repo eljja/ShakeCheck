@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
+from .http_server import build_http_server
 from .server import StationaryServerConfig, StationaryServerState
+from .storage import IngestRecord, StationaryStore
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -14,9 +17,32 @@ def cmd_status(args: argparse.Namespace) -> int:
         node_id=args.node_id,
         listen_host=args.host,
         listen_port=args.port,
+        storage_dir=args.storage_dir,
     )
     state = StationaryServerState(config=config)
     print(json.dumps(state.public_status(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    store = StationaryStore(Path(args.storage_dir))
+    payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    result = store.append(IngestRecord(kind=args.kind, payload=payload))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    config = StationaryServerConfig(
+        platform=args.platform,
+        node_id=args.node_id,
+        listen_host=args.host,
+        listen_port=args.port,
+        storage_dir=args.storage_dir,
+    )
+    server = build_http_server(config)
+    print(f"ShakeCheck stationary server listening on http://{args.host}:{args.port}")
+    server.serve_forever()
     return 0
 
 
@@ -29,7 +55,22 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument("--node-id", default="stationary-dev")
     status.add_argument("--host", default="127.0.0.1")
     status.add_argument("--port", type=int, default=8765)
+    status.add_argument("--storage-dir", default="reports/stationary-store")
     status.set_defaults(func=cmd_status)
+
+    ingest = sub.add_parser("ingest", help="append a privacy-safe JSON payload to local stationary storage")
+    ingest.add_argument("--kind", choices=("receipt", "echeck", "calibration"), required=True)
+    ingest.add_argument("--input", required=True)
+    ingest.add_argument("--storage-dir", default="reports/stationary-store")
+    ingest.set_defaults(func=cmd_ingest)
+
+    serve = sub.add_parser("serve", help="run local stationary HTTP server")
+    serve.add_argument("--platform", choices=("windows", "linux", "macos"), required=True)
+    serve.add_argument("--node-id", default="stationary-dev")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--storage-dir", default="reports/stationary-store")
+    serve.set_defaults(func=cmd_serve)
     return parser
 
 

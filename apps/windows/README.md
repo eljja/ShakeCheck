@@ -13,7 +13,15 @@ Prototype command:
 
 ```powershell
 python -m shakecheck_stationary.cli status --platform windows --node-id windows-stationary-dev
+python -m shakecheck_stationary.cli serve --platform windows --node-id windows-stationary-dev --port 8765
 ```
+
+Local pilot API:
+
+- `GET /status`
+- `POST /ingest/receipt`
+- `POST /ingest/echeck`
+- `POST /ingest/calibration`
 
 Security rules:
 

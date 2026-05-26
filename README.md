@@ -33,6 +33,7 @@ python -m shakecheck_vault.cli registry --path reports/vault-registry-demo.json
 python -m shakecheck_stationary.cli status --platform windows --node-id windows-stationary-dev
 python -m shakecheck_stationary.cli status --platform linux --node-id linux-stationary-dev
 python -m shakecheck_stationary.cli status --platform macos --node-id macos-stationary-dev
+python -m shakecheck_stationary.cli serve --platform linux --node-id linux-stationary-dev --port 8765
 python -m unittest discover -s tests
 ```
 
@@ -51,6 +52,10 @@ python -m unittest discover -s tests
 - `apps/ios/`: 기존 iOS 계획 문서
 - `apps/desktop/`: 기존 PC Vault/stationary node 계획 문서
 - `shakecheck_stationary/`: cross-platform stationary server prototype
+  - `GET /status`
+  - `POST /ingest/receipt`
+  - `POST /ingest/echeck`
+  - `POST /ingest/calibration`
 - `shakecheck_vault/`: PC Vault policy/CLI prototype
 - `apps/windows-mobile/`: Windows tablet/handheld 앱 계획과 초기 스캐폴드
 - `docs/`: 개발 계획과 platform 계약

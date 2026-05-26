@@ -13,7 +13,15 @@ Prototype command:
 
 ```bash
 python -m shakecheck_stationary.cli status --platform macos --node-id macos-stationary-dev
+python -m shakecheck_stationary.cli serve --platform macos --node-id macos-stationary-dev --port 8765
 ```
+
+Local pilot API:
+
+- `GET /status`
+- `POST /ingest/receipt`
+- `POST /ingest/echeck`
+- `POST /ingest/calibration`
 
 Security rules:
 

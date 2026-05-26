@@ -12,3 +12,4 @@ captures/
 .externalNativeBuild/
 reports/vault-registry-demo.json
 reports/long-run*/
+reports/stationary-store/

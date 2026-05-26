@@ -17,6 +17,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         required = [
             "apps/android/app/src/main/java/io/shakecheck/android/network/ShakeCheckNodeRole.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/HandheldServerState.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayContract.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -31,6 +32,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Models/HuntState.swift",
             "apps/apple/ShakeCheckApple/Services/BlindTreasureMatcher.swift",
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
+            "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
             "apps/apple/ShakeCheckApple/Views/HuntDashboardView.swift",
         ]
         for relative in required:

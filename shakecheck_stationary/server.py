@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 from shakecheck_sdk import AppNodeManifest, AppRole, NodeMode, default_manifest
+from .storage import StationaryStore
 
 StationaryPlatform = Literal["windows", "linux", "macos"]
 
@@ -23,6 +25,7 @@ class StationaryServerConfig:
     node_id: str
     listen_host: str = "127.0.0.1"
     listen_port: int = 8765
+    storage_dir: str = "reports/stationary-store"
     enable_pc_vault: bool = True
     enable_stationary_witness: bool = True
     enable_settlement_relay: bool = True
@@ -33,8 +36,10 @@ class StationaryServerConfig:
             raise ValueError("platform must be windows, linux, or macos")
         if not self.node_id:
             raise ValueError("node_id is required")
-        if not 0 < self.listen_port < 65536:
+        if not 0 <= self.listen_port < 65536:
             raise ValueError("listen_port is invalid")
+        if not self.storage_dir:
+            raise ValueError("storage_dir is required")
 
 
 @dataclass
@@ -49,12 +54,14 @@ class StationaryServerState:
     def public_status(self) -> dict[str, object]:
         self.config.validate()
         manifest = build_stationary_manifest(self.config)
+        store = StationaryStore(Path(self.config.storage_dir))
+        counts = store.counts()
         return {
             "manifest": manifest.public_payload(),
             "connected_handhelds": self.connected_handhelds,
-            "pending_receipts": self.pending_receipts,
-            "pending_echecks": self.pending_echecks,
-            "calibration_rows": self.calibration_rows,
+            "pending_receipts": self.pending_receipts + counts["receipt"],
+            "pending_echecks": self.pending_echecks + counts["echeck"],
+            "calibration_rows": self.calibration_rows + counts["calibration"],
             "warnings": list(self.warnings),
         }
 

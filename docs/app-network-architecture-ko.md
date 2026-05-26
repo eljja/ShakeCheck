@@ -84,8 +84,28 @@ Reward claim or pending review
 - `StationaryServerState`
 - platform-specific manifest
 - CLI status endpoint
+- local HTTP server
+- privacy-safe JSONL store
+- receipt/eCheck/calibration ingest endpoint
 
-실제 HTTP server, dashboard, vault UI는 다음 단계에서 붙인다.
+현재 HTTP API:
+
+```text
+GET  /status
+POST /ingest/receipt
+POST /ingest/echeck
+POST /ingest/calibration
+```
+
+모든 ingest payload는 raw GPS, raw BLE/Wi-Fi identifier, MAC/BSSID/SSID, social graph marker를 포함하면 거절한다.
+
+아직 남은 작업:
+
+- dashboard
+- vault approval UI
+- authenticated local pairing
+- reward/settlement queue
+- transport encryption and service discovery
 
 ## 5. 보안 기준
 
