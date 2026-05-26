@@ -1,0 +1,23 @@
+# ShakeCheck Windows Stationary Server
+
+Windows stationary app target.
+
+Primary roles:
+
+- PC Vault for high-value co-sign.
+- Stationary witness for nearby handheld proof.
+- Local settlement relay for pending receipts and e-Checks.
+- Sensor calibration collector for Android/Apple CSV logs.
+
+Prototype command:
+
+```powershell
+python -m shakecheck_stationary.cli status --platform windows --node-id windows-stationary-dev
+```
+
+Security rules:
+
+- Keep vault approval explicit and user-controlled.
+- Do not auto-guarantee other users' value.
+- Do not store raw GPS traces, raw Bluetooth identifiers, or social graph data.
+- Treat handheld proof as pending unless physical assurance and witness diversity are sufficient.

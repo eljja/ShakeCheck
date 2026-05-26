@@ -17,6 +17,7 @@ from .models import (
     PublicProofEnvelope,
     ShakeIntent,
 )
+from .app_protocol import AppNodeManifest, AppRole, NodeMode, TreasureEpochContract, default_manifest
 from .decision import Decision, RiskPolicy, decide_receipt
 from .envelope import build_public_envelope, public_envelope_dict
 from .context import ContextPolicy, RawObservation, assert_public_context_safe, summarize_observation
@@ -34,16 +35,20 @@ from .state_machine import PaymentStateMachine, StateTransitionError
 
 __all__ = [
     "ActionPurpose",
+    "AppNodeManifest",
+    "AppRole",
     "AuthConfidence",
     "DeviceBinding",
     "Decision",
     "DecisionStatus",
     "LocalContextSummary",
+    "NodeMode",
     "ObservationMode",
     "PaymentStatus",
     "PhysicalAssurance",
     "PublicProofEnvelope",
     "ShakeIntent",
+    "TreasureEpochContract",
     "PaymentStateMachine",
     "ProofEvaluation",
     "ContextPolicy",
@@ -59,6 +64,7 @@ __all__ = [
     "build_public_envelope",
     "context_score",
     "create_proof_receipt",
+    "default_manifest",
     "decide_receipt",
     "evaluate_action",
     "physical_assurance_score",

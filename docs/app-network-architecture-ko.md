@@ -1,0 +1,107 @@
+# ShakeCheck 5-App Network Architecture
+
+작성일: 2026-05-27
+
+## 1. 앱 구성
+
+ShakeCheck 앱은 5개 실행체로 시작한다.
+
+| 앱 | 역할 | 1차 목표 |
+|---|---|---|
+| Android handheld | 이동형 wallet/witness/hunt/local relay | BLE 실측, blind treasure, sensor CSV |
+| Apple handheld | 이동형 wallet/witness/hunt/local relay | foreground hunt, Secure Enclave 연동 준비 |
+| Windows stationary | PC Vault/stationary witness/relay | 고액 co-sign, 개인 금고 |
+| Linux stationary | stationary witness/relay/calibration | 지역/랩/커뮤니티 테스트 node |
+| macOS stationary | PC Vault/stationary witness/relay | Apple 생태계 vault와 calibration |
+
+handheld 앱은 “서버”이기도 하다. 다만 공개 서버가 아니라, 로컬 proof를 만들고 주변 peer와 handshake하며 pending receipt를 relay하는 제한 서버다.
+
+## 2. 공통 프로토콜
+
+모든 앱은 `shakecheck_sdk.app_protocol`의 계약을 공유한다.
+
+```text
+AppNodeManifest
+TreasureEpochContract
+AppRole
+NodeMode
+```
+
+공개 payload에는 아래만 포함한다.
+
+- node id
+- role
+- supported modes
+- protocol version
+- optional local endpoint
+- hardware key / active challenge capability
+- privacy policy marker
+
+금지:
+
+- raw GPS
+- raw BLE/Wi-Fi identifier
+- MAC/BSSID/SSID
+- social graph
+- stable device hardware id
+
+## 3. 게임 루프
+
+```text
+Epoch commitment published
+Handheld scans nearby rotating pseudonyms
+Local blind treasure match
+Physical score gate
+Proof-of-Encounter receipt
+Reward claim or pending review
+```
+
+보물은 좌표가 아니라 암호화된 조우다. 위치 힌트는 coarse bucket까지만 허용한다.
+
+## 4. 앱별 최소 구현
+
+### Android handheld
+
+- BLE scan/advertise
+- `BlindTreasureMatcher`
+- `HandheldServerState`
+- sensor calibration CSV export
+- wallet/pending receipt UI는 다음 단계
+
+### Apple handheld
+
+- SwiftUI foreground hunt shell
+- `BlindTreasureMatcher`
+- `AppNodeManifest`
+- sensor calibration CSV export
+- CoreBluetooth/NearbyInteraction adapter는 다음 단계
+
+### Stationary servers
+
+공통 Python package `shakecheck_stationary`를 사용한다.
+
+- `StationaryServerConfig`
+- `StationaryServerState`
+- platform-specific manifest
+- CLI status endpoint
+
+실제 HTTP server, dashboard, vault UI는 다음 단계에서 붙인다.
+
+## 5. 보안 기준
+
+1. 재미 기능은 보안 threshold를 우회할 수 없다.
+2. blind treasure match만으로 보상을 지급하지 않는다.
+3. physical score, active challenge, hardware key, novelty, diversity가 함께 필요하다.
+4. stationary node는 자동 보증자가 아니다.
+5. PC Vault co-sign은 명시적 사용자 승인만 허용한다.
+6. public rollout은 sensor calibration의 worst environment group이 기준을 통과한 뒤에만 가능하다.
+
+## 6. 다음 구현 순서
+
+1. Android BLE advertise와 rotating pseudonym 송신.
+2. Apple CoreBluetooth foreground scan adapter.
+3. Stationary HTTP status/receipt ingest endpoint.
+4. Handheld to stationary local receipt relay.
+5. Blind treasure epoch fetch/cache.
+6. Game UI: daily hunt, bingo animation, badge, safety warning.
+7. Local testnet: nullifier set, reward accounting, settlement queue.

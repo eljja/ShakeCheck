@@ -11,8 +11,11 @@
 | Core SDK | receipt, commitment, nullifier, score, state machine | 필수 | Python SDK 시작 |
 | Simulator | 지역/공모/경제/채굴 검증 | 필수 | Python prototype 있음 |
 | Android App | BLE/Wi-Fi/GNSS local proof, wallet, mining quest | 필수 | 스캐폴드 시작 |
-| iOS App | Nearby proof, wallet, PC Vault 연동 | 필수 | 스캐폴드 시작 |
-| Desktop App | PC Vault, stationary node, recovery guard | 필수 | 스캐폴드 시작 |
+| Apple App | Nearby proof, wallet, blind hunt, Secure Enclave 준비 | 필수 | SwiftUI 스캐폴드 시작 |
+| Windows Stationary App | PC Vault, stationary node, recovery guard | 필수 | stationary server 스캐폴드 시작 |
+| Linux Stationary App | community stationary witness, relay, calibration collector | 필수 | stationary server 스캐폴드 시작 |
+| macOS Stationary App | PC Vault, Apple calibration collector, stationary witness | 필수 | stationary server 스캐폴드 시작 |
+| Desktop App | 공통 PC Vault/stationary node 설계 문서 | 필수 | 설계 유지 |
 | Windows Mobile/Tablet App | Windows 태블릿/휴대형 기기용 wallet/witness | 선택 필수 | 스캐폴드 시작 |
 | Settlement Node | pending/capture/final 상태와 batch root | 2단계 | 설계 필요 |
 | Explorer/Monitor | 공개 root, nullifier set, reward 통계 | 2단계 | 설계 필요 |
@@ -71,6 +74,7 @@
 - 앱 개발 전에 지역/공모/보류 조건의 기본값을 검증한다.
 - 릴레이 공격, person cluster 불확실성, platform reliability를 SDK gate로 반영한다.
 - Android/iOS/background/fallback/stationary synthetic observation을 simulator에 연결한다.
+- handheld/stationary 앱들이 공유할 `AppNodeManifest`와 `TreasureEpochContract`를 고정한다.
 
 완료 조건:
 
@@ -86,6 +90,9 @@
 
 - BLE scan prototype
 - nearby witness discovery
+- blind treasure local matcher
+- handheld local relay/server state
+- sensor calibration CSV export
 - local receipt 생성
 - QR/NFC fallback
 - wallet state 표시
@@ -96,20 +103,23 @@ Android를 먼저 하는 이유:
 - BLE background 실험이 iOS보다 자유롭다.
 - 테스트 기기 확보와 로그 수집이 쉽다.
 
-### Phase 4: iOS Local Proof App
+### Phase 4: Apple Handheld App
 
 목표:
 
+- SwiftUI foreground hunt shell
 - CoreBluetooth 기반 witness discovery
 - NearbyInteraction/UWB 가능성 조사
 - Keychain/Secure Enclave key 보관
 - iOS background 제한 UX 설계
+- blind treasure local matcher
+- sensor calibration CSV export
 
 주의:
 
 - iOS는 background BLE 제약이 강하므로 “항상 주변 witness”를 가정하면 안 된다.
 
-### Phase 5: Desktop App
+### Phase 5: Windows/Linux/macOS Stationary Apps
 
 목표:
 
@@ -118,8 +128,10 @@ Android를 먼저 하는 이유:
 - device registration approval
 - recovery delay
 - stationary service node mode
+- local settlement relay
+- sensor calibration collector
 
-desktop은 하나의 앱에서 두 모드를 제공한다.
+stationary app은 OS별 배포 형태를 가지되, 초기 코어는 `shakecheck_stationary` Python package를 공유한다.
 
 ```text
 Personal Vault Mode:

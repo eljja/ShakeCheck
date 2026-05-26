@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from shakecheck_stationary import StationaryServerConfig, StationaryServerState, build_stationary_manifest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class HandheldAndStationaryScaffoldTests(unittest.TestCase):
+    def test_android_handheld_game_server_files_exist(self) -> None:
+        required = [
+            "apps/android/app/src/main/java/io/shakecheck/android/network/ShakeCheckNodeRole.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/network/HandheldServerState.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
+        ]
+        for relative in required:
+            self.assertTrue((ROOT / relative).exists(), relative)
+
+    def test_apple_handheld_files_exist(self) -> None:
+        required = [
+            "apps/apple/README.md",
+            "apps/apple/ShakeCheckApple/App/ShakeCheckAppleApp.swift",
+            "apps/apple/ShakeCheckApple/Models/AppNodeManifest.swift",
+            "apps/apple/ShakeCheckApple/Models/HuntState.swift",
+            "apps/apple/ShakeCheckApple/Services/BlindTreasureMatcher.swift",
+            "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
+            "apps/apple/ShakeCheckApple/Views/HuntDashboardView.swift",
+        ]
+        for relative in required:
+            self.assertTrue((ROOT / relative).exists(), relative)
+
+    def test_stationary_platform_readmes_exist(self) -> None:
+        for relative in ("apps/windows/README.md", "apps/linux/README.md", "apps/macos/README.md"):
+            self.assertTrue((ROOT / relative).exists(), relative)
+
+    def test_stationary_manifest_uses_platform_role(self) -> None:
+        config = StationaryServerConfig(platform="windows", node_id="win-dev")
+        manifest = build_stationary_manifest(config)
+
+        self.assertEqual(manifest.role.value, "windows_stationary")
+        self.assertIn("stationary_witness", [mode.value for mode in manifest.modes])
+
+    def test_stationary_cli_status_outputs_public_manifest(self) -> None:
+        output = subprocess.check_output(
+            [
+                sys.executable,
+                "-m",
+                "shakecheck_stationary.cli",
+                "status",
+                "--platform",
+                "linux",
+                "--node-id",
+                "linux-dev",
+            ],
+            cwd=ROOT,
+            text=True,
+        )
+        payload = json.loads(output)
+
+        self.assertEqual(payload["manifest"]["role"], "linux_stationary")
+        self.assertEqual(payload["manifest"]["privacy_policy"], "no_raw_device_location_social")
+
+    def test_stationary_state_public_status_has_no_raw_markers(self) -> None:
+        state = StationaryServerState(StationaryServerConfig(platform="macos", node_id="mac-dev"))
+        encoded = json.dumps(state.public_status())
+
+        self.assertNotIn("raw_gps", encoded)
+        self.assertNotIn("raw_ble", encoded)
+
+
+if __name__ == "__main__":
+    unittest.main()
