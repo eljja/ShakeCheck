@@ -11,6 +11,8 @@ const val SHAKECHECK_PAIRING_TOKEN_HEADER = "X-ShakeCheck-Token"
 data class StationaryRelayEndpoint(
     val baseUrl: String,
     val pairingToken: String? = null,
+    val maxRetries: Int = 3,
+    val initialBackoffMillis: Long = 500,
 ) {
     fun statusUrl(): String = "${baseUrl.trimEnd('/')}/status"
 
@@ -30,6 +32,8 @@ data class StationaryRelayEndpoint(
             require(!it.lowercase().contains("raw_gps"))
             require(!it.lowercase().contains("ble_mac"))
         }
+        require(maxRetries in 0..8)
+        require(initialBackoffMillis in 100..60_000)
     }
 }
 

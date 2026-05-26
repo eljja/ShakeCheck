@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hmac
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +22,7 @@ class StationaryHttpServer(ThreadingHTTPServer):
         config.validate()
         self.config = config
         self.store = StationaryStore(Path(config.storage_dir))
+        self.rate_limiter = RateLimiter(limit_per_minute=config.rate_limit_per_minute)
         super().__init__((config.listen_host, config.listen_port), StationaryRequestHandler)
 
 
@@ -41,6 +43,9 @@ class StationaryRequestHandler(BaseHTTPRequestHandler):
             return
         if not self._authorized():
             self._write_json(HTTPStatus.UNAUTHORIZED, {"accepted": False, "error": "missing_or_invalid_pairing_token"})
+            return
+        if not self.server.rate_limiter.allow(self._rate_limit_key()):
+            self._write_json(HTTPStatus.TOO_MANY_REQUESTS, {"accepted": False, "error": "rate_limited"})
             return
         try:
             payload = self._read_json_body()
@@ -85,9 +90,32 @@ class StationaryRequestHandler(BaseHTTPRequestHandler):
             return False
         return hmac.compare_digest(supplied, expected)
 
+    def _rate_limit_key(self) -> str:
+        token = self.headers.get(AUTH_HEADER) or "anonymous"
+        client = self.client_address[0] if self.client_address else "unknown"
+        return f"{client}:{token}"
+
 
 def build_http_server(config: StationaryServerConfig) -> StationaryHttpServer:
     return StationaryHttpServer(config)
+
+
+class RateLimiter:
+    def __init__(self, *, limit_per_minute: int) -> None:
+        self.limit_per_minute = limit_per_minute
+        self._buckets: dict[str, tuple[int, int]] = {}
+
+    def allow(self, key: str) -> bool:
+        now_bucket = int(time.time() // 60)
+        bucket, count = self._buckets.get(key, (now_bucket, 0))
+        if bucket != now_bucket:
+            bucket = now_bucket
+            count = 0
+        if count >= self.limit_per_minute:
+            self._buckets[key] = (bucket, count)
+            return False
+        self._buckets[key] = (bucket, count + 1)
+        return True
 
 
 def _kind_for_path(path: str) -> IngestKind | None:

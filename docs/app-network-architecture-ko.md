@@ -117,6 +117,12 @@ X-ShakeCheck-Token: <local pairing token>
 
 동일 key가 다시 들어오면 중복 저장하지 않고 duplicate로 응답한다. handheld 앱은 네트워크 재시도 시 이 응답을 성공으로 처리해야 한다.
 
+rate limit:
+
+- 기본값은 token/client bucket 기준 분당 60개 POST다.
+- 초과 시 `429 rate_limited`를 반환한다.
+- handheld 앱은 exponential backoff로 재시도해야 하며, 무한 재시도는 금지한다.
+
 아직 남은 작업:
 
 - dashboard

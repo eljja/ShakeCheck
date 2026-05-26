@@ -33,7 +33,7 @@ python -m shakecheck_vault.cli registry --path reports/vault-registry-demo.json
 python -m shakecheck_stationary.cli status --platform windows --node-id windows-stationary-dev
 python -m shakecheck_stationary.cli status --platform linux --node-id linux-stationary-dev
 python -m shakecheck_stationary.cli status --platform macos --node-id macos-stationary-dev
-python -m shakecheck_stationary.cli serve --platform linux --node-id linux-stationary-dev --port 8765 --ingest-token local-pairing-token-123
+python -m shakecheck_stationary.cli serve --platform linux --node-id linux-stationary-dev --port 8765 --ingest-token local-pairing-token-123 --rate-limit-per-minute 60
 python -m unittest discover -s tests
 ```
 
@@ -58,6 +58,7 @@ python -m unittest discover -s tests
   - `POST /ingest/calibration`
   - POST ingest endpoints require `X-ShakeCheck-Token` when the server is run with `--ingest-token`.
   - Ingest is schema-checked and idempotent by receipt/eCheck/calibration key.
+  - POST ingest is rate-limited per client/token bucket and returns `429` on overload.
 - `shakecheck_vault/`: PC Vault policy/CLI prototype
 - `apps/windows-mobile/`: Windows tablet/handheld 앱 계획과 초기 스캐폴드
 - `docs/`: 개발 계획과 platform 계약

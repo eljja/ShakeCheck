@@ -20,10 +20,14 @@ enum StationaryIngestKind: String {
 struct StationaryRelayEndpoint: Equatable {
     let baseURL: URL
     let pairingToken: String?
+    let maxRetries: Int
+    let initialBackoffMillis: Int
 
-    init(baseURL: URL, pairingToken: String? = nil) {
+    init(baseURL: URL, pairingToken: String? = nil, maxRetries: Int = 3, initialBackoffMillis: Int = 500) {
         self.baseURL = baseURL
         self.pairingToken = pairingToken
+        self.maxRetries = maxRetries
+        self.initialBackoffMillis = initialBackoffMillis
     }
 
     var statusURL: URL {
@@ -57,12 +61,19 @@ struct StationaryRelayEndpoint: Equatable {
                 throw StationaryRelayError.privacyUnsafeEndpoint("pairing_token")
             }
         }
+        if !(0...8).contains(maxRetries) {
+            throw StationaryRelayError.invalidRetryPolicy
+        }
+        if !(100...60_000).contains(initialBackoffMillis) {
+            throw StationaryRelayError.invalidRetryPolicy
+        }
     }
 }
 
 enum StationaryRelayError: Error, Equatable {
     case privacyUnsafeEndpoint(String)
     case weakPairingToken
+    case invalidRetryPolicy
 }
 
 struct ReceiptIngestPayload: Codable, Equatable {

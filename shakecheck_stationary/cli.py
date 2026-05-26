@@ -19,6 +19,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         listen_port=args.port,
         storage_dir=args.storage_dir,
         ingest_token=args.ingest_token,
+        rate_limit_per_minute=args.rate_limit_per_minute,
     )
     state = StationaryServerState(config=config)
     print(json.dumps(state.public_status(), ensure_ascii=False, indent=2))
@@ -41,6 +42,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
         listen_port=args.port,
         storage_dir=args.storage_dir,
         ingest_token=args.ingest_token,
+        rate_limit_per_minute=args.rate_limit_per_minute,
     )
     server = build_http_server(config)
     print(f"ShakeCheck stationary server listening on http://{args.host}:{args.port}")
@@ -59,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument("--port", type=int, default=8765)
     status.add_argument("--storage-dir", default="reports/stationary-store")
     status.add_argument("--ingest-token", default=None)
+    status.add_argument("--rate-limit-per-minute", type=int, default=60)
     status.set_defaults(func=cmd_status)
 
     ingest = sub.add_parser("ingest", help="append a privacy-safe JSON payload to local stationary storage")
@@ -74,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--storage-dir", default="reports/stationary-store")
     serve.add_argument("--ingest-token", required=True, help="pairing token required for POST ingest endpoints")
+    serve.add_argument("--rate-limit-per-minute", type=int, default=60)
     serve.set_defaults(func=cmd_serve)
     return parser
 

@@ -205,7 +205,43 @@ class StationaryIngestTests(unittest.TestCase):
 
             encoded = json.dumps(status)
             self.assertTrue(status["auth_required"])
+            self.assertEqual(status["rate_limit_per_minute"], 60)
             self.assertNotIn("test-token-12345", encoded)
+
+    def test_http_rate_limits_post_ingest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = StationaryServerConfig(
+                platform="linux",
+                node_id="linux-test",
+                listen_host="127.0.0.1",
+                listen_port=0,
+                storage_dir=tmp,
+                ingest_token="test-token-12345",
+                rate_limit_per_minute=1,
+            )
+            server = build_http_server(config)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            host, port = server.server_address
+            try:
+                for event_id in ("evt-1", "evt-2"):
+                    request = urllib.request.Request(
+                        f"http://{host}:{port}/ingest/receipt",
+                        data=json.dumps({"event_id": event_id, "nullifier": event_id}).encode("utf-8"),
+                        headers={"Content-Type": "application/json", "X-ShakeCheck-Token": "test-token-12345"},
+                        method="POST",
+                    )
+                    if event_id == "evt-1":
+                        with urllib.request.urlopen(request, timeout=5) as response:
+                            self.assertEqual(response.status, 202)
+                    else:
+                        with self.assertRaises(urllib.error.HTTPError) as error:
+                            urllib.request.urlopen(request, timeout=5)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+            self.assertEqual(error.exception.code, 429)
 
 
 if __name__ == "__main__":

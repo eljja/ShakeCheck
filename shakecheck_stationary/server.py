@@ -27,6 +27,7 @@ class StationaryServerConfig:
     listen_port: int = 8765
     storage_dir: str = "reports/stationary-store"
     ingest_token: str | None = None
+    rate_limit_per_minute: int = 60
     enable_pc_vault: bool = True
     enable_stationary_witness: bool = True
     enable_settlement_relay: bool = True
@@ -43,6 +44,8 @@ class StationaryServerConfig:
             raise ValueError("storage_dir is required")
         if self.ingest_token is not None and len(self.ingest_token) < 12:
             raise ValueError("ingest_token must be at least 12 characters")
+        if self.rate_limit_per_minute < 1:
+            raise ValueError("rate_limit_per_minute must be positive")
 
 
 @dataclass
@@ -66,6 +69,7 @@ class StationaryServerState:
             "pending_echecks": self.pending_echecks + counts["echeck"],
             "calibration_rows": self.calibration_rows + counts["calibration"],
             "auth_required": self.config.ingest_token is not None,
+            "rate_limit_per_minute": self.config.rate_limit_per_minute,
             "warnings": list(self.warnings),
         }
 

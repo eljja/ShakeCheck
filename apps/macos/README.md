@@ -13,7 +13,7 @@ Prototype command:
 
 ```bash
 python -m shakecheck_stationary.cli status --platform macos --node-id macos-stationary-dev
-python -m shakecheck_stationary.cli serve --platform macos --node-id macos-stationary-dev --port 8765 --ingest-token local-pairing-token-123
+python -m shakecheck_stationary.cli serve --platform macos --node-id macos-stationary-dev --port 8765 --ingest-token local-pairing-token-123 --rate-limit-per-minute 60
 ```
 
 Local pilot API:
@@ -24,6 +24,7 @@ Local pilot API:
 - `POST /ingest/calibration`
 
 POST ingest requests require `X-ShakeCheck-Token`.
+Rate-limited requests return `429`; handheld clients should back off and retry later.
 
 Security rules:
 
