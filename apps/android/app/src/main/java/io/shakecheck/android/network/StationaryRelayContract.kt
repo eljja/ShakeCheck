@@ -32,3 +32,41 @@ data class StationaryRelayEndpoint(
         }
     }
 }
+
+data class ReceiptIngestPayload(
+    val eventId: String,
+    val nullifier: String,
+) {
+    fun toWireMap(): Map<String, Any> = mapOf(
+        "event_id" to eventId,
+        "nullifier" to nullifier,
+    )
+}
+
+data class ECheckIngestPayload(
+    val issuerId: String,
+    val serial: Long,
+    val amount: Double,
+    val nullifier: String,
+) {
+    fun toWireMap(): Map<String, Any> = mapOf(
+        "issuer_id" to issuerId,
+        "serial" to serial,
+        "amount" to amount,
+        "nullifier" to nullifier,
+    )
+}
+
+data class CalibrationIngestPayload(
+    val sessionId: String,
+    val environmentGroup: String,
+    val relayResistance: Double,
+    val verdict: String,
+) {
+    fun toWireMap(): Map<String, Any> = mapOf(
+        "session_id" to sessionId,
+        "environment_group" to environmentGroup,
+        "relay_resistance" to relayResistance,
+        "verdict" to verdict,
+    )
+}

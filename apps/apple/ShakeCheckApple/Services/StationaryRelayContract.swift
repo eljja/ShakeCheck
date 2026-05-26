@@ -64,3 +64,41 @@ enum StationaryRelayError: Error, Equatable {
     case privacyUnsafeEndpoint(String)
     case weakPairingToken
 }
+
+struct ReceiptIngestPayload: Codable, Equatable {
+    let eventId: String
+    let nullifier: String
+
+    enum CodingKeys: String, CodingKey {
+        case eventId = "event_id"
+        case nullifier
+    }
+}
+
+struct ECheckIngestPayload: Codable, Equatable {
+    let issuerId: String
+    let serial: Int
+    let amount: Double
+    let nullifier: String
+
+    enum CodingKeys: String, CodingKey {
+        case issuerId = "issuer_id"
+        case serial
+        case amount
+        case nullifier
+    }
+}
+
+struct CalibrationIngestPayload: Codable, Equatable {
+    let sessionId: String
+    let environmentGroup: String
+    let relayResistance: Double
+    let verdict: String
+
+    enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case environmentGroup = "environment_group"
+        case relayResistance = "relay_resistance"
+        case verdict
+    }
+}

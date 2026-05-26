@@ -38,6 +38,15 @@ class IngestRecord:
         if not isinstance(self.payload, dict):
             raise ValueError("payload must be an object")
         _assert_privacy_safe(self.payload)
+        _assert_kind_schema(self.kind, self.payload)
+
+    def record_id(self) -> str:
+        self.validate()
+        if self.kind == "receipt":
+            return f"receipt:{self.payload['event_id']}:{self.payload['nullifier']}"
+        if self.kind == "echeck":
+            return f"echeck:{self.payload['issuer_id']}:{self.payload['serial']}:{self.payload['nullifier']}"
+        return f"calibration:{self.payload['session_id']}"
 
 
 @dataclass
@@ -49,11 +58,37 @@ class StationaryStore:
 
     def append(self, record: IngestRecord) -> dict[str, Any]:
         record.validate()
+        record_id = record.record_id()
+        if self.has_record_id(record.kind, record_id):
+            return {"accepted": True, "duplicate": True, "kind": record.kind, "record_id": record_id, "count": self.count(record.kind)}
         path = self._path_for(record.kind)
+        stored = {"record_id": record_id, **record.payload}
         with path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record.payload, ensure_ascii=False, sort_keys=True))
+            handle.write(json.dumps(stored, ensure_ascii=False, sort_keys=True))
             handle.write("\n")
-        return {"accepted": True, "kind": record.kind, "count": self.count(record.kind)}
+        return {
+            "accepted": True,
+            "duplicate": False,
+            "kind": record.kind,
+            "record_id": record_id,
+            "count": self.count(record.kind),
+        }
+
+    def has_record_id(self, kind: IngestKind, record_id: str) -> bool:
+        path = self._path_for(kind)
+        if not path.exists():
+            return False
+        with path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    payload = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if payload.get("record_id") == record_id:
+                    return True
+        return False
 
     def count(self, kind: IngestKind) -> int:
         path = self._path_for(kind)
@@ -90,3 +125,26 @@ def _assert_text_safe(value: str, *, path: str) -> None:
     for marker in FORBIDDEN_PUBLIC_MARKERS:
         if marker in lowered:
             raise ValueError(f"privacy-unsafe marker {marker!r} at {path}")
+
+
+def _assert_kind_schema(kind: IngestKind, payload: dict[str, Any]) -> None:
+    required_by_kind = {
+        "receipt": ("event_id", "nullifier"),
+        "echeck": ("issuer_id", "serial", "amount", "nullifier"),
+        "calibration": ("session_id", "environment_group", "relay_resistance", "verdict"),
+    }
+    for field in required_by_kind[kind]:
+        if field not in payload:
+            raise ValueError(f"{kind} payload missing required field: {field}")
+    if kind == "echeck":
+        if not isinstance(payload["serial"], int) or payload["serial"] < 0:
+            raise ValueError("echeck serial must be a non-negative integer")
+        amount = payload["amount"]
+        if not isinstance(amount, int | float) or amount <= 0:
+            raise ValueError("echeck amount must be positive")
+    if kind == "calibration":
+        score = payload["relay_resistance"]
+        if not isinstance(score, int | float) or not 0.0 <= float(score) <= 1.0:
+            raise ValueError("calibration relay_resistance must be between 0 and 1")
+        if payload["verdict"] not in {"PHYSICAL_OK", "PHYSICAL_PENDING", "PHYSICAL_REJECT"}:
+            raise ValueError("calibration verdict is invalid")

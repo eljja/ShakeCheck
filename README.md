@@ -57,6 +57,7 @@ python -m unittest discover -s tests
   - `POST /ingest/echeck`
   - `POST /ingest/calibration`
   - POST ingest endpoints require `X-ShakeCheck-Token` when the server is run with `--ingest-token`.
+  - Ingest is schema-checked and idempotent by receipt/eCheck/calibration key.
 - `shakecheck_vault/`: PC Vault policy/CLI prototype
 - `apps/windows-mobile/`: Windows tablet/handheld 앱 계획과 초기 스캐폴드
 - `docs/`: 개발 계획과 platform 계약

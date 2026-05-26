@@ -30,7 +30,58 @@ class StationaryIngestTests(unittest.TestCase):
             )
 
             self.assertTrue(result["accepted"])
+            self.assertFalse(result["duplicate"])
             self.assertEqual(store.count("receipt"), 1)
+
+    def test_store_treats_duplicate_record_as_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StationaryStore(Path(tmp))
+            record = IngestRecord(kind="receipt", payload={"event_id": "evt-1", "nullifier": "n1"})
+
+            first = store.append(record)
+            second = store.append(record)
+
+            self.assertFalse(first["duplicate"])
+            self.assertTrue(second["duplicate"])
+            self.assertEqual(store.count("receipt"), 1)
+
+    def test_store_validates_echeck_schema(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StationaryStore(Path(tmp))
+            result = store.append(
+                IngestRecord(
+                    kind="echeck",
+                    payload={"issuer_id": "issuer-1", "serial": 1, "amount": 12.5, "nullifier": "n1"},
+                )
+            )
+
+            self.assertTrue(result["accepted"])
+            self.assertEqual(result["record_id"], "echeck:issuer-1:1:n1")
+
+    def test_store_validates_calibration_schema(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StationaryStore(Path(tmp))
+            result = store.append(
+                IngestRecord(
+                    kind="calibration",
+                    payload={
+                        "session_id": "s1",
+                        "environment_group": "indoor-open",
+                        "relay_resistance": 0.82,
+                        "verdict": "PHYSICAL_OK",
+                    },
+                )
+            )
+
+            self.assertTrue(result["accepted"])
+            self.assertEqual(store.count("calibration"), 1)
+
+    def test_store_rejects_missing_required_schema_field(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StationaryStore(Path(tmp))
+
+            with self.assertRaises(ValueError):
+                store.append(IngestRecord(kind="echeck", payload={"issuer_id": "issuer-1", "serial": 1}))
 
     def test_store_rejects_raw_identifiers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -84,6 +84,9 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
 
         self.assertIn("X-ShakeCheck-Token", source)
         self.assertIn("requestHeaders", source)
+        self.assertIn("toWireMap", source)
+        self.assertIn("event_id", source)
+        self.assertIn("relay_resistance", source)
 
     def test_apple_relay_contract_declares_pairing_header(self) -> None:
         source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift").read_text(
@@ -92,6 +95,9 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
 
         self.assertIn("X-ShakeCheck-Token", source)
         self.assertIn("requestHeaders", source)
+        self.assertIn("CodingKeys", source)
+        self.assertIn("event_id", source)
+        self.assertIn("relay_resistance", source)
 
 
 if __name__ == "__main__":
