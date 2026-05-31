@@ -26,6 +26,13 @@ from .app_protocol import (
     TreasureEpochContract,
     default_manifest,
 )
+from .beacon import (
+    RotatingPseudonymConfig,
+    ShakeBeaconFrame,
+    assert_beacon_public_safe,
+    build_beacon_frame,
+    derive_rotating_pseudonym,
+)
 from .decision import Decision, RiskPolicy, decide_receipt
 from .envelope import build_public_envelope, public_envelope_dict
 from .context import ContextPolicy, RawObservation, assert_public_context_safe, summarize_observation
@@ -57,7 +64,9 @@ __all__ = [
     "PublicProofEnvelope",
     "RelayFailureKind",
     "RelayRetryPolicy",
+    "RotatingPseudonymConfig",
     "ShakeIntent",
+    "ShakeBeaconFrame",
     "TreasureEpochContract",
     "PaymentStateMachine",
     "ProofEvaluation",
@@ -71,10 +80,13 @@ __all__ = [
     "SDKWitnessReceipt",
     "action_threshold",
     "assert_public_context_safe",
+    "assert_beacon_public_safe",
     "build_public_envelope",
+    "build_beacon_frame",
     "context_score",
     "create_proof_receipt",
     "default_manifest",
+    "derive_rotating_pseudonym",
     "decide_receipt",
     "evaluate_action",
     "physical_assurance_score",

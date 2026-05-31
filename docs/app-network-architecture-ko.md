@@ -49,7 +49,8 @@ NodeMode
 
 ```text
 Epoch commitment published
-Handheld scans nearby rotating pseudonyms
+Handheld advertises a compact rotating pseudonym beacon
+Handheld scans nearby rotating pseudonym beacons
 Local blind treasure match
 Physical score gate
 Proof-of-Encounter receipt
@@ -58,11 +59,38 @@ Reward claim or pending review
 
 보물은 좌표가 아니라 암호화된 조우다. 위치 힌트는 coarse bucket까지만 허용한다.
 
+### Beacon/advertise 계층
+
+handheld 앱은 주변 기기에게 stable device id를 내보내지 않는다. 각 epoch/time bucket에서 로컬 secret으로 회전 pseudonym을 만들고, BLE/Nearby payload에는 아래 공개 필드만 넣는다.
+
+```text
+protocol_version
+epoch_id
+rotating_pseudonym
+capabilities
+not_before_ms
+not_after_ms
+```
+
+BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축약형 service data를 사용한다. 전체 frame은 조우 후 암호화 채널에서 교환한다.
+
+금지:
+
+- OS bluetooth address
+- device name
+- CBPeripheral identifier / Android raw address
+- exact GPS
+- SSID/BSSID
+- 사회 그래프 또는 연락처 정보
+
+현재 공통 Python SDK의 기준 계약은 `shakecheck_sdk.beacon`이다. Android는 `ShakeCheckBleAdvertiser`/`AndroidBleAdvertiser`, Apple은 `ShakeBeaconFrame`/`CoreBluetoothForegroundScanner` 스캐폴드가 이 계약을 따른다.
+
 ## 4. 앱별 최소 구현
 
 ### Android handheld
 
 - BLE scan/advertise
+- rotating pseudonym beacon advertise
 - `BlindTreasureMatcher`
 - `HandheldServerState`
 - sensor calibration CSV export
@@ -71,6 +99,7 @@ Reward claim or pending review
 ### Apple handheld
 
 - SwiftUI foreground hunt shell
+- foreground CoreBluetooth rotating pseudonym scan
 - `BlindTreasureMatcher`
 - `AppNodeManifest`
 - sensor calibration CSV export
@@ -155,6 +184,8 @@ handheld local outbox:
 아직 남은 작업:
 
 - dashboard
+- Android advertised ShakeCheck service-data parser
+- Apple CoreBluetooth peripheral advertising adapter
 - vault approval UI
 - pairing token rotation and QR-based pairing
 - pairing QR rendering in app UI
@@ -172,10 +203,10 @@ handheld local outbox:
 
 ## 6. 다음 구현 순서
 
-1. Android BLE advertise와 rotating pseudonym 송신.
-2. Apple CoreBluetooth foreground scan adapter.
-3. Stationary HTTP status/receipt ingest endpoint.
-4. Handheld to stationary local receipt relay.
-5. Blind treasure epoch fetch/cache.
-6. Game UI: daily hunt, bingo animation, badge, safety warning.
-7. Local testnet: nullifier set, reward accounting, settlement queue.
+1. Android advertised ShakeCheck service-data parser.
+2. Apple CoreBluetooth peripheral advertising adapter.
+3. Blind treasure epoch fetch/cache.
+4. Game UI: daily hunt, bingo animation, badge, safety warning.
+5. Local testnet: nullifier set, reward accounting, settlement queue.
+6. Native device BLE/CoreBluetooth QA.
+7. Vault approval UI.

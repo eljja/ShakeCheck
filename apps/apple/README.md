@@ -23,6 +23,8 @@ Current scaffold:
 - `HuntDashboardView.swift`: foreground hunt dashboard.
 - `AppNodeManifest.swift`: Apple handheld network role contract.
 - `BlindTreasureMatcher.swift`: local commitment match and reward decay.
+- `ShakeBeaconFrame.swift`: privacy-safe rotating pseudonym beacon frame.
+- `ForegroundEncounterScanner.swift`: foreground CoreBluetooth scanner for nearby ShakeCheck peers.
 - `SensorCalibrationLog.swift`: privacy-safe CSV schema compatible with simulator calibration.
 - `StationaryRelayContract.swift`: stationary pairing payload, endpoint, ingest payload schema.
 - `StationaryRelayClient.swift`: authenticated URLSession POST relay with 202/401/429/network handling.

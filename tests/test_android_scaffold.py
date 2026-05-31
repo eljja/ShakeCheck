@@ -15,6 +15,8 @@ class AndroidScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/AndroidManifest.xml",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleScanner.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleScanner.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBlePermissionChecker.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/AndroidContextAdapter.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/LocalContextSummaryDto.kt",
@@ -37,6 +39,7 @@ class AndroidScaffoldTests(unittest.TestCase):
         manifest = (ROOT / "apps/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
         self.assertIn("android.permission.BLUETOOTH_SCAN", manifest)
         self.assertIn("android.permission.BLUETOOTH_CONNECT", manifest)
+        self.assertIn("android.permission.BLUETOOTH_ADVERTISE", manifest)
 
     def test_android_ble_scanner_hashes_address_with_salt(self) -> None:
         source = (ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleScanner.kt").read_text(
@@ -50,6 +53,21 @@ class AndroidScaffoldTests(unittest.TestCase):
     def test_android_build_declares_coroutines(self) -> None:
         build = (ROOT / "apps/android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("kotlinx-coroutines-android", build)
+
+    def test_android_ble_advertiser_uses_rotating_pseudonym_payload(self) -> None:
+        source = (ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt").read_text(
+            encoding="utf-8"
+        )
+        android_source = (
+            ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("rotatingPseudonym", source)
+        self.assertIn("toCompactServiceData", source)
+        self.assertIn("BLUETOOTH_ADVERTISE", android_source)
+        self.assertIn("setIncludeDeviceName(false)", android_source)
+        self.assertNotIn("device.address", source)
+        self.assertNotIn("deviceName", source)
 
 
 if __name__ == "__main__":

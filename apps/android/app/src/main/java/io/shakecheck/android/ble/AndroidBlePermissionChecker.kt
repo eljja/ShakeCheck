@@ -13,6 +13,13 @@ data class BlePermissionState(
 class AndroidBlePermissionChecker(
     private val context: Context,
 ) {
+    fun hasPermission(permission: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && permission == Manifest.permission.BLUETOOTH_ADVERTISE) {
+            return true
+        }
+        return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun check(): BlePermissionState {
         val required = buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -31,4 +38,3 @@ class AndroidBlePermissionChecker(
         )
     }
 }
-

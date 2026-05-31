@@ -20,6 +20,8 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayContract.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayClient.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayOutbox.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -33,6 +35,8 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Models/AppNodeManifest.swift",
             "apps/apple/ShakeCheckApple/Models/HuntState.swift",
             "apps/apple/ShakeCheckApple/Services/BlindTreasureMatcher.swift",
+            "apps/apple/ShakeCheckApple/Services/ShakeBeaconFrame.swift",
+            "apps/apple/ShakeCheckApple/Services/ForegroundEncounterScanner.swift",
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift",
@@ -156,6 +160,22 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("rateLimited", source)
         self.assertIn("networkError", source)
         self.assertIn("removeFirst", source)
+
+    def test_apple_foreground_scanner_uses_public_rotating_pseudonym(self) -> None:
+        scanner = (ROOT / "apps/apple/ShakeCheckApple/Services/ForegroundEncounterScanner.swift").read_text(
+            encoding="utf-8"
+        )
+        frame = (ROOT / "apps/apple/ShakeCheckApple/Services/ShakeBeaconFrame.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("CoreBluetooth", scanner)
+        self.assertIn("startForegroundScan", scanner)
+        self.assertIn("rotatingPseudonym", scanner)
+        self.assertIn("compactServiceData", frame)
+        self.assertIn("validatePublicSafe", frame)
+        self.assertNotIn("identifier.uuidString", scanner)
+        self.assertNotIn("CBPeripheral.identifier", scanner)
 
 
 if __name__ == "__main__":
