@@ -21,7 +21,18 @@ Current scaffold:
 - `ble/AndroidBlePermissionChecker.kt`: Android BLE permission checker.
 - `sdk/AndroidContextAdapter.kt`: raw Android context to privacy-safe summary.
 - `sdk/LocalContextSummaryDto.kt`: Android DTO matching the SDK context and physical assurance contract.
+- `network/StationaryRelayContract.kt`: stationary server URL, pairing token, ingest payload schema.
+- `network/StationaryRelayClient.kt`: authenticated POST relay client with 202/401/429/network handling.
+- `treasure/BlindTreasureMatcher.kt`: local blind treasure commitment matcher.
+- `logs/SensorLogExporter.kt`: privacy-safe sensor calibration CSV exporter.
 
 Near-term product target:
 
 Build an offline ticket activation demo before generic payment/mainnet work. BLE should improve confidence, but QR/NFC fallback and active challenge must remain first-class paths.
+
+Relay client notes:
+
+- `202` accepted and duplicate responses are success paths.
+- `401` requires re-pairing.
+- `429` requires backoff, not immediate retry loops.
+- Raw GPS, raw BLE/Wi-Fi identifiers, and social graph data must never be sent.

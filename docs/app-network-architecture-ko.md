@@ -134,6 +134,16 @@ rate limit:
 - 초과 시 `429 rate_limited`를 반환한다.
 - handheld 앱은 exponential backoff로 재시도해야 하며, 무한 재시도는 금지한다.
 
+handheld relay client:
+
+| HTTP status | 앱 처리 |
+|---:|---|
+| 202 | accepted 또는 duplicate. 둘 다 성공 처리 |
+| 400 | schema/privacy 오류. payload 생성 버그로 보고 수정 |
+| 401 | pairing 만료 또는 token 오류. 재페어링 필요 |
+| 429 | rate limit. backoff 후 제한된 횟수만 재시도 |
+| network error | 로컬 큐에 보관 후 나중에 재전송 |
+
 아직 남은 작업:
 
 - dashboard

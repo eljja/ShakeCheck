@@ -18,6 +18,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/network/ShakeCheckNodeRole.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/HandheldServerState.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayContract.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayClient.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -33,6 +34,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Services/BlindTreasureMatcher.swift",
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
+            "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift",
             "apps/apple/ShakeCheckApple/Views/HuntDashboardView.swift",
         ]
         for relative in required:
@@ -92,6 +94,18 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("StationaryPairingPayload", source)
         self.assertIn("expiresAtUnix", source)
 
+    def test_android_relay_client_handles_http_statuses(self) -> None:
+        source = (
+            ROOT / "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayClient.kt"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("HttpURLConnection", source)
+        self.assertIn("StationaryRelayStatus", source)
+        self.assertIn("RATE_LIMITED", source)
+        self.assertIn("UNAUTHORIZED", source)
+        self.assertIn("NETWORK_ERROR", source)
+        self.assertIn("shouldRetry", source)
+
     def test_apple_relay_contract_declares_pairing_header(self) -> None:
         source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift").read_text(
             encoding="utf-8"
@@ -106,6 +120,18 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("initialBackoffMillis", source)
         self.assertIn("StationaryPairingPayload", source)
         self.assertIn("expires_at_unix", source)
+
+    def test_apple_relay_client_handles_http_statuses(self) -> None:
+        source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("URLSession", source)
+        self.assertIn("StationaryRelayStatus", source)
+        self.assertIn("rateLimited", source)
+        self.assertIn("unauthorized", source)
+        self.assertIn("networkError", source)
+        self.assertIn("shouldRetry", source)
 
 
 if __name__ == "__main__":
