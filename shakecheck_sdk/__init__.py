@@ -33,6 +33,14 @@ from .beacon import (
     build_beacon_frame,
     derive_rotating_pseudonym,
 )
+from .active_challenge import (
+    EncounterChallenge,
+    EncounterChallengeReceipt,
+    EncounterChallengeResponse,
+    create_encounter_challenge,
+    respond_to_encounter_challenge,
+    verify_encounter_challenge_response,
+)
 from .decision import Decision, RiskPolicy, decide_receipt
 from .envelope import build_public_envelope, public_envelope_dict
 from .context import ContextPolicy, RawObservation, assert_public_context_safe, summarize_observation
@@ -56,6 +64,9 @@ __all__ = [
     "DeviceBinding",
     "Decision",
     "DecisionStatus",
+    "EncounterChallenge",
+    "EncounterChallengeReceipt",
+    "EncounterChallengeResponse",
     "LocalContextSummary",
     "NodeMode",
     "ObservationMode",
@@ -85,6 +96,7 @@ __all__ = [
     "build_beacon_frame",
     "context_score",
     "create_proof_receipt",
+    "create_encounter_challenge",
     "default_manifest",
     "derive_rotating_pseudonym",
     "decide_receipt",
@@ -92,6 +104,8 @@ __all__ = [
     "physical_assurance_score",
     "public_envelope_dict",
     "summarize_observation",
+    "respond_to_encounter_challenge",
+    "verify_encounter_challenge_response",
     "verify_proof_receipt",
     "weighted_auth_score",
 ]

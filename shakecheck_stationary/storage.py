@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-IngestKind = Literal["receipt", "echeck", "calibration"]
+IngestKind = Literal["receipt", "echeck", "calibration", "challenge"]
 
 
 FORBIDDEN_PUBLIC_MARKERS = (
@@ -33,7 +33,7 @@ class IngestRecord:
     payload: dict[str, Any]
 
     def validate(self) -> None:
-        if self.kind not in {"receipt", "echeck", "calibration"}:
+        if self.kind not in {"receipt", "echeck", "calibration", "challenge"}:
             raise ValueError("invalid ingest kind")
         if not isinstance(self.payload, dict):
             raise ValueError("payload must be an object")
@@ -46,6 +46,8 @@ class IngestRecord:
             return f"receipt:{self.payload['event_id']}:{self.payload['nullifier']}"
         if self.kind == "echeck":
             return f"echeck:{self.payload['issuer_id']}:{self.payload['serial']}:{self.payload['nullifier']}"
+        if self.kind == "challenge":
+            return f"challenge:{self.payload['challenge_id']}:{self.payload['nullifier']}"
         return f"calibration:{self.payload['session_id']}"
 
 
@@ -102,6 +104,7 @@ class StationaryStore:
             "receipt": self.count("receipt"),
             "echeck": self.count("echeck"),
             "calibration": self.count("calibration"),
+            "challenge": self.count("challenge"),
         }
 
     def _path_for(self, kind: IngestKind) -> Path:
@@ -132,6 +135,7 @@ def _assert_kind_schema(kind: IngestKind, payload: dict[str, Any]) -> None:
         "receipt": ("event_id", "nullifier"),
         "echeck": ("issuer_id", "serial", "amount", "nullifier"),
         "calibration": ("session_id", "environment_group", "relay_resistance", "verdict"),
+        "challenge": ("challenge_id", "nullifier", "round_trip_ms", "accepted", "reason"),
     }
     for field in required_by_kind[kind]:
         if field not in payload:
@@ -148,3 +152,8 @@ def _assert_kind_schema(kind: IngestKind, payload: dict[str, Any]) -> None:
             raise ValueError("calibration relay_resistance must be between 0 and 1")
         if payload["verdict"] not in {"PHYSICAL_OK", "PHYSICAL_PENDING", "PHYSICAL_REJECT"}:
             raise ValueError("calibration verdict is invalid")
+    if kind == "challenge":
+        if not isinstance(payload["round_trip_ms"], int | float) or payload["round_trip_ms"] < 0:
+            raise ValueError("challenge round_trip_ms must be non-negative")
+        if not isinstance(payload["accepted"], bool):
+            raise ValueError("challenge accepted must be a boolean")

@@ -123,4 +123,5 @@ def _kind_for_path(path: str) -> IngestKind | None:
         "/ingest/receipt": "receipt",
         "/ingest/echeck": "echeck",
         "/ingest/calibration": "calibration",
+        "/ingest/challenge": "challenge",
     }.get(path)

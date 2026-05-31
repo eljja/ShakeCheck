@@ -22,6 +22,7 @@ Current scaffold:
 - `ble/ShakeCheckBleAdvertiser.kt`: privacy-safe rotating pseudonym beacon contract.
 - `ble/AndroidBleAdvertiser.kt`: Android BLE advertise implementation for handheld discovery.
 - `ble/ShakeBeaconParser.kt`: compact ShakeCheck service-data parser for discovered peers.
+- `ble/ActiveEncounterChallenge.kt`: nonce/HMAC active challenge contract for relay-resistant encounters.
 - `sdk/AndroidContextAdapter.kt`: raw Android context to privacy-safe summary.
 - `sdk/LocalContextSummaryDto.kt`: Android DTO matching the SDK context and physical assurance contract.
 - `network/StationaryRelayContract.kt`: stationary server URL, pairing token, ingest payload schema.

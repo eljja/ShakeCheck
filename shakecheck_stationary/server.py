@@ -54,6 +54,7 @@ class StationaryServerState:
     connected_handhelds: int = 0
     pending_receipts: int = 0
     pending_echecks: int = 0
+    pending_challenges: int = 0
     calibration_rows: int = 0
     warnings: list[str] = field(default_factory=list)
 
@@ -67,6 +68,7 @@ class StationaryServerState:
             "connected_handhelds": self.connected_handhelds,
             "pending_receipts": self.pending_receipts + counts["receipt"],
             "pending_echecks": self.pending_echecks + counts["echeck"],
+            "pending_challenges": self.pending_challenges + counts["challenge"],
             "calibration_rows": self.calibration_rows + counts["calibration"],
             "auth_required": self.config.ingest_token is not None,
             "rate_limit_per_minute": self.config.rate_limit_per_minute,

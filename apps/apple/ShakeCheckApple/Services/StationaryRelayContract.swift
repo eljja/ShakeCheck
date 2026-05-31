@@ -4,6 +4,7 @@ enum StationaryIngestKind: String {
     case receipt
     case echeck
     case calibration
+    case challenge
 
     var path: String {
         switch self {
@@ -13,6 +14,8 @@ enum StationaryIngestKind: String {
             return "/ingest/echeck"
         case .calibration:
             return "/ingest/calibration"
+        case .challenge:
+            return "/ingest/challenge"
         }
     }
 }
@@ -135,5 +138,21 @@ struct CalibrationIngestPayload: Codable, Equatable {
         case environmentGroup = "environment_group"
         case relayResistance = "relay_resistance"
         case verdict
+    }
+}
+
+struct ChallengeIngestPayload: Codable, Equatable {
+    let challengeId: String
+    let nullifier: String
+    let roundTripMillis: Int
+    let accepted: Bool
+    let reason: String
+
+    enum CodingKeys: String, CodingKey {
+        case challengeId = "challenge_id"
+        case nullifier
+        case roundTripMillis = "round_trip_ms"
+        case accepted
+        case reason
     }
 }

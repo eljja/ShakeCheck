@@ -23,6 +23,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeBeaconParser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ActiveEncounterChallenge.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -39,6 +40,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Services/ShakeBeaconFrame.swift",
             "apps/apple/ShakeCheckApple/Services/ForegroundEncounterScanner.swift",
             "apps/apple/ShakeCheckApple/Services/ForegroundEncounterAdvertiser.swift",
+            "apps/apple/ShakeCheckApple/Services/ActiveEncounterChallenge.swift",
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift",
@@ -97,6 +99,9 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("toWireMap", source)
         self.assertIn("event_id", source)
         self.assertIn("relay_resistance", source)
+        self.assertIn("CHALLENGE", source)
+        self.assertIn("ChallengeIngestPayload", source)
+        self.assertIn("round_trip_ms", source)
         self.assertIn("maxRetries", source)
         self.assertIn("initialBackoffMillis", source)
         self.assertIn("StationaryPairingPayload", source)
@@ -135,6 +140,9 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("CodingKeys", source)
         self.assertIn("event_id", source)
         self.assertIn("relay_resistance", source)
+        self.assertIn("challenge", source)
+        self.assertIn("ChallengeIngestPayload", source)
+        self.assertIn("round_trip_ms", source)
         self.assertIn("maxRetries", source)
         self.assertIn("initialBackoffMillis", source)
         self.assertIn("StationaryPairingPayload", source)
@@ -190,6 +198,22 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("CBAdvertisementDataServiceDataKey", source)
         self.assertNotIn("CBAdvertisementDataLocalNameKey", source)
         self.assertNotIn("identifier.uuidString", source)
+
+    def test_apple_active_challenge_contract_uses_nonce_hmac_and_rtt_gate(self) -> None:
+        source = (ROOT / "apps/apple/ShakeCheckApple/Services/ActiveEncounterChallenge.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("CryptoKit", source)
+        self.assertIn("ActiveEncounterChallenge", source)
+        self.assertIn("ActiveEncounterChallengeResponse", source)
+        self.assertIn("HMAC<SHA256>", source)
+        self.assertIn("maxRoundTripMillis", source)
+        self.assertIn("round_trip_too_slow", source)
+        self.assertIn("mac_mismatch", source)
+        self.assertIn("validatePublicSafe", source)
+        self.assertNotIn("identifier.uuidString", source)
+        self.assertNotIn("rawGps", source)
 
 
 if __name__ == "__main__":

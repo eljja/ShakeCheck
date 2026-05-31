@@ -18,6 +18,7 @@ class AndroidScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeBeaconParser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ActiveEncounterChallenge.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBlePermissionChecker.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/AndroidContextAdapter.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/LocalContextSummaryDto.kt",
@@ -82,6 +83,21 @@ class AndroidScaffoldTests(unittest.TestCase):
         self.assertIn("rotatingPseudonymPrefix", source)
         self.assertIn("epochHashHex", source)
         self.assertIn("decodeCapabilities", source)
+
+    def test_android_active_challenge_contract_uses_nonce_hmac_and_rtt_gate(self) -> None:
+        source = (
+            ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/ActiveEncounterChallenge.kt"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("ActiveEncounterChallenge", source)
+        self.assertIn("ActiveEncounterChallengeResponse", source)
+        self.assertIn("HmacSHA256", source)
+        self.assertIn("maxRoundTripMillis", source)
+        self.assertIn("round_trip_too_slow", source)
+        self.assertIn("mac_mismatch", source)
+        self.assertIn("validatePublicSafe", source)
+        self.assertNotIn("device.address", source)
+        self.assertNotIn("rawGps", source)
 
 
 if __name__ == "__main__":

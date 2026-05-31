@@ -26,6 +26,7 @@ Current scaffold:
 - `ShakeBeaconFrame.swift`: privacy-safe rotating pseudonym beacon frame.
 - `ForegroundEncounterScanner.swift`: foreground CoreBluetooth scanner for nearby ShakeCheck peers.
 - `ForegroundEncounterAdvertiser.swift`: foreground CoreBluetooth advertiser for local peer discovery.
+- `ActiveEncounterChallenge.swift`: nonce/HMAC active challenge contract for relay-resistant encounters.
 - `SensorCalibrationLog.swift`: privacy-safe CSV schema compatible with simulator calibration.
 - `StationaryRelayContract.swift`: stationary pairing payload, endpoint, ingest payload schema.
 - `StationaryRelayClient.swift`: authenticated URLSession POST relay with 202/401/429/network handling.

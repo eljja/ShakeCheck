@@ -52,6 +52,7 @@ Epoch commitment published
 Handheld advertises a compact rotating pseudonym beacon
 Handheld scans nearby rotating pseudonym beacons
 Local blind treasure match
+Active challenge handshake
 Physical score gate
 Proof-of-Encounter receipt
 Reward claim or pending review
@@ -85,6 +86,18 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 
 현재 공통 Python SDK의 기준 계약은 `shakecheck_sdk.beacon`이다. Android는 `ShakeCheckBleAdvertiser`/`AndroidBleAdvertiser`/`ShakeBeaconParser`, Apple은 `ShakeBeaconFrame`/`CoreBluetoothForegroundScanner`/`CoreBluetoothForegroundAdvertiser` 스캐폴드가 이 계약을 따른다.
 
+### Active challenge 계층
+
+beacon discovery는 존재 확인만 담당한다. 보상, 인증, 결제 proof로 쓰려면 조우 직후 짧은 시간 안에 nonce challenge/response를 수행해야 한다.
+
+```text
+initiator -> responder: nonce, epoch_id, pseudonym pair, expiry
+responder -> initiator: HMAC(challenge fields, ephemeral session secret)
+initiator: nonce, pseudonym, MAC, round-trip time 검증
+```
+
+기본 round-trip 상한은 750ms다. 이 값은 relay 공격을 완전히 제거하지는 못하지만, 원격 재전송/수동 중계/느린 프록시를 거르는 1차 gate다. 고액 결제나 높은 보상 claim은 이 결과에 sensor score, hardware key, novelty/diversity score를 추가로 결합해야 한다.
+
 ## 4. 앱별 최소 구현
 
 ### Android handheld
@@ -92,6 +105,7 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 - BLE scan/advertise
 - rotating pseudonym beacon advertise
 - compact ShakeCheck service-data parsing
+- active challenge contract
 - `BlindTreasureMatcher`
 - `HandheldServerState`
 - sensor calibration CSV export
@@ -102,6 +116,7 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 - SwiftUI foreground hunt shell
 - foreground CoreBluetooth rotating pseudonym scan
 - foreground CoreBluetooth rotating pseudonym advertise
+- active challenge contract
 - `BlindTreasureMatcher`
 - `AppNodeManifest`
 - sensor calibration CSV export
@@ -126,6 +141,7 @@ GET  /status
 POST /ingest/receipt
 POST /ingest/echeck
 POST /ingest/calibration
+POST /ingest/challenge
 ```
 
 `POST /ingest/*`는 파일럿에서도 pairing token을 요구해야 한다.
@@ -156,6 +172,7 @@ pairing payload는 만료 시간을 포함한다. handheld는 만료된 pairing 
 | `/ingest/receipt` | `event_id`, `nullifier` | `receipt:{event_id}:{nullifier}` |
 | `/ingest/echeck` | `issuer_id`, `serial`, `amount`, `nullifier` | `echeck:{issuer_id}:{serial}:{nullifier}` |
 | `/ingest/calibration` | `session_id`, `environment_group`, `relay_resistance`, `verdict` | `calibration:{session_id}` |
+| `/ingest/challenge` | `challenge_id`, `nullifier`, `round_trip_ms`, `accepted`, `reason` | `challenge:{challenge_id}:{nullifier}` |
 
 동일 key가 다시 들어오면 중복 저장하지 않고 duplicate로 응답한다. handheld 앱은 네트워크 재시도 시 이 응답을 성공으로 처리해야 한다.
 
@@ -186,8 +203,8 @@ handheld local outbox:
 아직 남은 작업:
 
 - dashboard
-- Android BLE active challenge handshake
-- Apple CoreBluetooth active challenge handshake
+- Android BLE GATT active challenge transport
+- Apple CoreBluetooth active challenge transport
 - vault approval UI
 - pairing token rotation and QR-based pairing
 - pairing QR rendering in app UI
@@ -205,8 +222,8 @@ handheld local outbox:
 
 ## 6. 다음 구현 순서
 
-1. Android BLE active challenge handshake.
-2. Apple CoreBluetooth active challenge handshake.
+1. Android BLE GATT active challenge transport.
+2. Apple CoreBluetooth active challenge transport.
 3. Blind treasure epoch fetch/cache.
 4. Game UI: daily hunt, bingo animation, badge, safety warning.
 5. Local testnet: nullifier set, reward accounting, settlement queue.

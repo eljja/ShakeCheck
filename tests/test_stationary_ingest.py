@@ -76,6 +76,26 @@ class StationaryIngestTests(unittest.TestCase):
             self.assertTrue(result["accepted"])
             self.assertEqual(store.count("calibration"), 1)
 
+    def test_store_validates_challenge_schema(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StationaryStore(Path(tmp))
+            result = store.append(
+                IngestRecord(
+                    kind="challenge",
+                    payload={
+                        "challenge_id": "challenge-1",
+                        "nullifier": "n1",
+                        "round_trip_ms": 180,
+                        "accepted": True,
+                        "reason": "accepted",
+                    },
+                )
+            )
+
+            self.assertTrue(result["accepted"])
+            self.assertEqual(result["record_id"], "challenge:challenge-1:n1")
+            self.assertEqual(store.count("challenge"), 1)
+
     def test_store_rejects_missing_required_schema_field(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = StationaryStore(Path(tmp))
@@ -123,6 +143,48 @@ class StationaryIngestTests(unittest.TestCase):
 
             self.assertTrue(accepted["accepted"])
             self.assertEqual(status["pending_receipts"], 1)
+
+    def test_http_challenge_ingest_updates_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = StationaryServerConfig(
+                platform="linux",
+                node_id="linux-test",
+                listen_host="127.0.0.1",
+                listen_port=0,
+                storage_dir=tmp,
+                ingest_token="test-token-12345",
+            )
+            server = build_http_server(config)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            host, port = server.server_address
+            base = f"http://{host}:{port}"
+            try:
+                payload = json.dumps(
+                    {
+                        "challenge_id": "challenge-1",
+                        "nullifier": "n1",
+                        "round_trip_ms": 180,
+                        "accepted": True,
+                        "reason": "accepted",
+                    }
+                ).encode("utf-8")
+                request = urllib.request.Request(
+                    f"{base}/ingest/challenge",
+                    data=payload,
+                    headers={"Content-Type": "application/json", "X-ShakeCheck-Token": "test-token-12345"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    accepted = json.loads(response.read().decode("utf-8"))
+                with urllib.request.urlopen(f"{base}/status", timeout=5) as response:
+                    status = json.loads(response.read().decode("utf-8"))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+            self.assertTrue(accepted["accepted"])
+            self.assertEqual(status["pending_challenges"], 1)
 
     def test_http_rejects_privacy_unsafe_payload(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

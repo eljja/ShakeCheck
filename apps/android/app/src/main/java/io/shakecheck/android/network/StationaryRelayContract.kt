@@ -4,6 +4,7 @@ enum class StationaryIngestKind(val path: String) {
     RECEIPT("/ingest/receipt"),
     ECHECK("/ingest/echeck"),
     CALIBRATION("/ingest/calibration"),
+    CHALLENGE("/ingest/challenge"),
 }
 
 const val SHAKECHECK_PAIRING_TOKEN_HEADER = "X-ShakeCheck-Token"
@@ -85,5 +86,21 @@ data class CalibrationIngestPayload(
         "environment_group" to environmentGroup,
         "relay_resistance" to relayResistance,
         "verdict" to verdict,
+    )
+}
+
+data class ChallengeIngestPayload(
+    val challengeId: String,
+    val nullifier: String,
+    val roundTripMillis: Long,
+    val accepted: Boolean,
+    val reason: String,
+) {
+    fun toWireMap(): Map<String, Any> = mapOf(
+        "challenge_id" to challengeId,
+        "nullifier" to nullifier,
+        "round_trip_ms" to roundTripMillis,
+        "accepted" to accepted,
+        "reason" to reason,
     )
 }
