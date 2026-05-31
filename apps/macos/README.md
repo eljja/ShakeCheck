@@ -13,6 +13,7 @@ Prototype command:
 
 ```bash
 python -m shakecheck_stationary.cli status --platform macos --node-id macos-stationary-dev
+python -m shakecheck_stationary.cli pairing-code --platform macos --node-id macos-stationary-dev --ttl-seconds 600
 python -m shakecheck_stationary.cli serve --platform macos --node-id macos-stationary-dev --port 8765 --ingest-token local-pairing-token-123 --rate-limit-per-minute 60
 ```
 

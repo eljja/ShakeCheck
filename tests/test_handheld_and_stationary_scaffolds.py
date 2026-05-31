@@ -89,6 +89,8 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("relay_resistance", source)
         self.assertIn("maxRetries", source)
         self.assertIn("initialBackoffMillis", source)
+        self.assertIn("StationaryPairingPayload", source)
+        self.assertIn("expiresAtUnix", source)
 
     def test_apple_relay_contract_declares_pairing_header(self) -> None:
         source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift").read_text(
@@ -102,6 +104,8 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("relay_resistance", source)
         self.assertIn("maxRetries", source)
         self.assertIn("initialBackoffMillis", source)
+        self.assertIn("StationaryPairingPayload", source)
+        self.assertIn("expires_at_unix", source)
 
 
 if __name__ == "__main__":

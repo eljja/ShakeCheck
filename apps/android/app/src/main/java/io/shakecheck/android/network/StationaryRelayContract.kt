@@ -37,6 +37,19 @@ data class StationaryRelayEndpoint(
     }
 }
 
+data class StationaryPairingPayload(
+    val nodeId: String,
+    val baseUrl: String,
+    val ingestToken: String,
+    val expiresAtUnix: Long,
+    val protocolVersion: String = "shakecheck-app-v0",
+) {
+    fun toEndpoint(nowUnix: Long): StationaryRelayEndpoint {
+        require(expiresAtUnix > nowUnix)
+        return StationaryRelayEndpoint(baseUrl = baseUrl, pairingToken = ingestToken)
+    }
+}
+
 data class ReceiptIngestPayload(
     val eventId: String,
     val nullifier: String,

@@ -13,6 +13,7 @@ Prototype command:
 
 ```powershell
 python -m shakecheck_stationary.cli status --platform windows --node-id windows-stationary-dev
+python -m shakecheck_stationary.cli pairing-code --platform windows --node-id windows-stationary-dev --ttl-seconds 600
 python -m shakecheck_stationary.cli serve --platform windows --node-id windows-stationary-dev --port 8765 --ingest-token local-pairing-token-123 --rate-limit-per-minute 60
 ```
 

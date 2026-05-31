@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from .http_server import build_http_server
+from .pairing import create_pairing_payload
 from .server import StationaryServerConfig, StationaryServerState
 from .storage import IngestRecord, StationaryStore
 
@@ -50,6 +51,27 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pairing_code(args: argparse.Namespace) -> int:
+    base_url = f"http://{args.host}:{args.port}"
+    payload = create_pairing_payload(node_id=args.node_id, base_url=base_url, ttl_seconds=args.ttl_seconds)
+    print(
+        json.dumps(
+            {
+                "pairing": payload.to_dict(),
+                "deeplink": payload.to_deeplink(),
+                "serve_command_hint": (
+                    "python -m shakecheck_stationary.cli serve "
+                    f"--platform {args.platform} --node-id {args.node_id} --host {args.host} --port {args.port} "
+                    f"--ingest-token {payload.ingest_token}"
+                ),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shakecheck-stationary")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -79,6 +101,14 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--ingest-token", required=True, help="pairing token required for POST ingest endpoints")
     serve.add_argument("--rate-limit-per-minute", type=int, default=60)
     serve.set_defaults(func=cmd_serve)
+
+    pairing = sub.add_parser("pairing-code", help="print handheld pairing payload/deeplink")
+    pairing.add_argument("--platform", choices=("windows", "linux", "macos"), required=True)
+    pairing.add_argument("--node-id", default="stationary-dev")
+    pairing.add_argument("--host", default="127.0.0.1")
+    pairing.add_argument("--port", type=int, default=8765)
+    pairing.add_argument("--ttl-seconds", type=int, default=600)
+    pairing.set_defaults(func=cmd_pairing_code)
     return parser
 
 

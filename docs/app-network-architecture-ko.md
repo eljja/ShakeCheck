@@ -105,6 +105,17 @@ X-ShakeCheck-Token: <local pairing token>
 
 `GET /status`는 공개 manifest와 큐 상태만 반환하며 pairing token을 반환하지 않는다.
 
+pairing flow:
+
+```text
+stationary: python -m shakecheck_stationary.cli pairing-code --platform linux --node-id linux-dev
+handheld: scan deeplink or QR payload
+handheld: build StationaryRelayEndpoint(base_url, ingest_token)
+stationary: run serve with the same ingest token
+```
+
+pairing payload는 만료 시간을 포함한다. handheld는 만료된 pairing payload를 거절해야 한다.
+
 모든 ingest payload는 raw GPS, raw BLE/Wi-Fi identifier, MAC/BSSID/SSID, social graph marker를 포함하면 거절한다.
 
 필수 payload schema:
@@ -128,6 +139,7 @@ rate limit:
 - dashboard
 - vault approval UI
 - pairing token rotation and QR-based pairing
+- pairing QR rendering in app UI
 - reward/settlement queue
 - transport encryption and service discovery
 

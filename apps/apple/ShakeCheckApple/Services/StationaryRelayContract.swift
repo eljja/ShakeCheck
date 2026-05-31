@@ -70,10 +70,34 @@ struct StationaryRelayEndpoint: Equatable {
     }
 }
 
+struct StationaryPairingPayload: Codable, Equatable {
+    let nodeId: String
+    let baseURL: URL
+    let ingestToken: String
+    let expiresAtUnix: Int
+    let protocolVersion: String
+
+    enum CodingKeys: String, CodingKey {
+        case nodeId = "node_id"
+        case baseURL = "base_url"
+        case ingestToken = "ingest_token"
+        case expiresAtUnix = "expires_at_unix"
+        case protocolVersion = "protocol_version"
+    }
+
+    func endpoint(nowUnix: Int) throws -> StationaryRelayEndpoint {
+        if expiresAtUnix <= nowUnix {
+            throw StationaryRelayError.expiredPairingPayload
+        }
+        return StationaryRelayEndpoint(baseURL: baseURL, pairingToken: ingestToken)
+    }
+}
+
 enum StationaryRelayError: Error, Equatable {
     case privacyUnsafeEndpoint(String)
     case weakPairingToken
     case invalidRetryPolicy
+    case expiredPairingPayload
 }
 
 struct ReceiptIngestPayload: Codable, Equatable {
