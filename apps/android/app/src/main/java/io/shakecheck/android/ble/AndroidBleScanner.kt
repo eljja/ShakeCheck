@@ -8,7 +8,9 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelUuid
 import java.security.MessageDigest
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -19,6 +21,7 @@ class AndroidBleScanner(
 ) : ShakeCheckBleScanner {
     private val appContext = context.applicationContext
     private val bluetoothManager = appContext.getSystemService(BluetoothManager::class.java)
+    private val serviceUuid = ParcelUuid(UUID.fromString("7f61b3d4-44a9-4f87-9d94-4d9b2d36f010"))
 
     @SuppressLint("MissingPermission")
     override suspend fun scanWindow(windowMillis: Long): List<BleObservation> {
@@ -69,11 +72,14 @@ class AndroidBleScanner(
 
     private fun ScanResult.toObservation(): BleObservation {
         val nowBucket = System.currentTimeMillis() / 900_000L
+        val shakeBeacon = ShakeBeaconParser.parseCompactServiceData(scanRecord?.serviceData?.get(serviceUuid))
         return BleObservation(
             observedAtMillis = System.currentTimeMillis(),
             rssi = rssi,
             vendorBucket = vendorBucket(),
-            ephemeralAddressHash = hashEphemeralAddress(device?.address.orEmpty(), nowBucket),
+            ephemeralAddressHash = shakeBeacon?.rotatingPseudonymPrefix
+                ?: hashEphemeralAddress(device?.address.orEmpty(), nowBucket),
+            shakePseudonymPrefix = shakeBeacon?.rotatingPseudonymPrefix,
         )
     }
 
@@ -94,4 +100,3 @@ class AndroidBleScanner(
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }
-

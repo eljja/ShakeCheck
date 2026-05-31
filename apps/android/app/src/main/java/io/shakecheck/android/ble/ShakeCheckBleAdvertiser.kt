@@ -25,7 +25,7 @@ data class ShakeBeaconFrameDto(
     }
 
     /**
-     * BLE legacy advertisements are tiny. The full frame is exchanged after
+     * BLE legacy advertisements are tiny. The full frame is shared after
      * contact; this compact beacon only enables privacy-safe discovery.
      */
     fun toCompactServiceData(): ByteArray {

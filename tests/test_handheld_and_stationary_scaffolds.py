@@ -22,6 +22,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayOutbox.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeBeaconParser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -37,6 +38,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Services/BlindTreasureMatcher.swift",
             "apps/apple/ShakeCheckApple/Services/ShakeBeaconFrame.swift",
             "apps/apple/ShakeCheckApple/Services/ForegroundEncounterScanner.swift",
+            "apps/apple/ShakeCheckApple/Services/ForegroundEncounterAdvertiser.swift",
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift",
@@ -176,6 +178,18 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("validatePublicSafe", frame)
         self.assertNotIn("identifier.uuidString", scanner)
         self.assertNotIn("CBPeripheral.identifier", scanner)
+
+    def test_apple_foreground_advertiser_uses_public_service_data(self) -> None:
+        source = (ROOT / "apps/apple/ShakeCheckApple/Services/ForegroundEncounterAdvertiser.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("CBPeripheralManager", source)
+        self.assertIn("startForegroundAdvertise", source)
+        self.assertIn("compactServiceData", source)
+        self.assertIn("CBAdvertisementDataServiceDataKey", source)
+        self.assertNotIn("CBAdvertisementDataLocalNameKey", source)
+        self.assertNotIn("identifier.uuidString", source)
 
 
 if __name__ == "__main__":

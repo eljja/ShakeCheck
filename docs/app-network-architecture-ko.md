@@ -83,7 +83,7 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 - SSID/BSSID
 - 사회 그래프 또는 연락처 정보
 
-현재 공통 Python SDK의 기준 계약은 `shakecheck_sdk.beacon`이다. Android는 `ShakeCheckBleAdvertiser`/`AndroidBleAdvertiser`, Apple은 `ShakeBeaconFrame`/`CoreBluetoothForegroundScanner` 스캐폴드가 이 계약을 따른다.
+현재 공통 Python SDK의 기준 계약은 `shakecheck_sdk.beacon`이다. Android는 `ShakeCheckBleAdvertiser`/`AndroidBleAdvertiser`/`ShakeBeaconParser`, Apple은 `ShakeBeaconFrame`/`CoreBluetoothForegroundScanner`/`CoreBluetoothForegroundAdvertiser` 스캐폴드가 이 계약을 따른다.
 
 ## 4. 앱별 최소 구현
 
@@ -91,6 +91,7 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 
 - BLE scan/advertise
 - rotating pseudonym beacon advertise
+- compact ShakeCheck service-data parsing
 - `BlindTreasureMatcher`
 - `HandheldServerState`
 - sensor calibration CSV export
@@ -100,6 +101,7 @@ BLE legacy advertisement는 크기가 작으므로 실제 방송 payload는 축�
 
 - SwiftUI foreground hunt shell
 - foreground CoreBluetooth rotating pseudonym scan
+- foreground CoreBluetooth rotating pseudonym advertise
 - `BlindTreasureMatcher`
 - `AppNodeManifest`
 - sensor calibration CSV export
@@ -184,8 +186,8 @@ handheld local outbox:
 아직 남은 작업:
 
 - dashboard
-- Android advertised ShakeCheck service-data parser
-- Apple CoreBluetooth peripheral advertising adapter
+- Android BLE active challenge handshake
+- Apple CoreBluetooth active challenge handshake
 - vault approval UI
 - pairing token rotation and QR-based pairing
 - pairing QR rendering in app UI
@@ -203,8 +205,8 @@ handheld local outbox:
 
 ## 6. 다음 구현 순서
 
-1. Android advertised ShakeCheck service-data parser.
-2. Apple CoreBluetooth peripheral advertising adapter.
+1. Android BLE active challenge handshake.
+2. Apple CoreBluetooth active challenge handshake.
 3. Blind treasure epoch fetch/cache.
 4. Game UI: daily hunt, bingo animation, badge, safety warning.
 5. Local testnet: nullifier set, reward accounting, settlement queue.

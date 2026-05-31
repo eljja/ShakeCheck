@@ -15,6 +15,7 @@ data class BleObservation(
      * must not be uploaded into a proof envelope.
      */
     val ephemeralAddressHash: String,
+    val shakePseudonymPrefix: String? = null,
 )
 
 data class BleScanSummary(

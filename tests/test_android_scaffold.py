@@ -17,6 +17,7 @@ class AndroidScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleScanner.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeCheckBleAdvertiser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBleAdvertiser.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeBeaconParser.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/ble/AndroidBlePermissionChecker.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/AndroidContextAdapter.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/sdk/LocalContextSummaryDto.kt",
@@ -48,6 +49,8 @@ class AndroidScaffoldTests(unittest.TestCase):
         self.assertIn("scanSalt", source)
         self.assertIn("SHA-256", source)
         self.assertIn("hashEphemeralAddress", source)
+        self.assertIn("ShakeBeaconParser.parseCompactServiceData", source)
+        self.assertIn("shakePseudonymPrefix", source)
         self.assertNotIn("address = device", source)
 
     def test_android_build_declares_coroutines(self) -> None:
@@ -68,6 +71,17 @@ class AndroidScaffoldTests(unittest.TestCase):
         self.assertIn("setIncludeDeviceName(false)", android_source)
         self.assertNotIn("device.address", source)
         self.assertNotIn("deviceName", source)
+
+    def test_android_beacon_parser_decodes_compact_frame(self) -> None:
+        source = (ROOT / "apps/android/app/src/main/java/io/shakecheck/android/ble/ShakeBeaconParser.kt").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("ParsedShakeBeacon", source)
+        self.assertIn("MIN_COMPACT_FRAME_BYTES = 16", source)
+        self.assertIn("rotatingPseudonymPrefix", source)
+        self.assertIn("epochHashHex", source)
+        self.assertIn("decodeCapabilities", source)
 
 
 if __name__ == "__main__":

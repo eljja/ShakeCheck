@@ -80,7 +80,7 @@ final class CoreBluetoothForegroundScanner: NSObject, ObservableObject, Foregrou
     }
 
     private static func decodeRotatingPseudonym(_ data: Data) -> String? {
-        guard data.count >= 15 else { return nil }
+        guard data.count >= 16 else { return nil }
         guard data[0] == 0x53, data[1] == 0x43 else { return nil }
         return data[3..<11].map { String(format: "%02x", $0) }.joined()
     }
