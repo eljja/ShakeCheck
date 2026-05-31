@@ -144,6 +144,14 @@ handheld relay client:
 | 429 | rate limit. backoff 후 제한된 횟수만 재시도 |
 | network error | 로컬 큐에 보관 후 나중에 재전송 |
 
+handheld local outbox:
+
+- 기본 큐 크기는 256개로 제한한다.
+- `429`와 network error만 재시도한다.
+- `401`, `400`, 일반 reject는 재시도하지 않는다.
+- 중복 id는 큐에 다시 넣지 않는다.
+- 큐가 가득 차면 가장 오래된 항목부터 제거한다.
+
 아직 남은 작업:
 
 - dashboard

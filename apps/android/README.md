@@ -23,6 +23,7 @@ Current scaffold:
 - `sdk/LocalContextSummaryDto.kt`: Android DTO matching the SDK context and physical assurance contract.
 - `network/StationaryRelayContract.kt`: stationary server URL, pairing token, ingest payload schema.
 - `network/StationaryRelayClient.kt`: authenticated POST relay client with 202/401/429/network handling.
+- `network/StationaryRelayOutbox.kt`: bounded local retry queue for rate limit and network failures.
 - `treasure/BlindTreasureMatcher.kt`: local blind treasure commitment matcher.
 - `logs/SensorLogExporter.kt`: privacy-safe sensor calibration CSV exporter.
 
@@ -35,4 +36,5 @@ Relay client notes:
 - `202` accepted and duplicate responses are success paths.
 - `401` requires re-pairing.
 - `429` requires backoff, not immediate retry loops.
+- Network failures and `429` should be stored in the local outbox with bounded retries.
 - Raw GPS, raw BLE/Wi-Fi identifiers, and social graph data must never be sent.

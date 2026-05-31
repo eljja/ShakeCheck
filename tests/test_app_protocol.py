@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from shakecheck_sdk import AppRole, NodeMode, TreasureEpochContract, default_manifest
+from shakecheck_sdk import AppRole, NodeMode, RelayFailureKind, RelayRetryPolicy, TreasureEpochContract, default_manifest
 
 
 class AppProtocolTests(unittest.TestCase):
@@ -42,6 +42,16 @@ class AppProtocolTests(unittest.TestCase):
         )
 
         epoch.validate()
+
+    def test_relay_retry_policy_retries_only_transient_failures(self) -> None:
+        policy = RelayRetryPolicy(max_attempts=3, initial_backoff_ms=500, max_backoff_ms=2_000)
+
+        self.assertTrue(policy.should_retry(RelayFailureKind.RATE_LIMITED, attempt=0))
+        self.assertTrue(policy.should_retry(RelayFailureKind.NETWORK_ERROR, attempt=2))
+        self.assertFalse(policy.should_retry(RelayFailureKind.NETWORK_ERROR, attempt=3))
+        self.assertFalse(policy.should_retry(RelayFailureKind.UNAUTHORIZED, attempt=0))
+        self.assertEqual(policy.delay_ms(attempt=0), 500)
+        self.assertEqual(policy.delay_ms(attempt=3), 2_000)
 
 
 if __name__ == "__main__":

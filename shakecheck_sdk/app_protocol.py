@@ -25,6 +25,42 @@ class NodeMode(StrEnum):
     CALIBRATION_COLLECTOR = "calibration_collector"
 
 
+class RelayFailureKind(StrEnum):
+    RATE_LIMITED = "rate_limited"
+    NETWORK_ERROR = "network_error"
+    UNAUTHORIZED = "unauthorized"
+    REJECTED = "rejected"
+
+
+@dataclass(frozen=True)
+class RelayRetryPolicy:
+    max_attempts: int = 4
+    initial_backoff_ms: int = 500
+    max_backoff_ms: int = 60_000
+
+    def validate(self) -> None:
+        if not 1 <= self.max_attempts <= 9:
+            raise ValueError("max_attempts must be between 1 and 9")
+        if not 100 <= self.initial_backoff_ms <= self.max_backoff_ms:
+            raise ValueError("initial_backoff_ms must be between 100 and max_backoff_ms")
+        if self.max_backoff_ms > 300_000:
+            raise ValueError("max_backoff_ms is too large")
+
+    def should_retry(self, failure: RelayFailureKind, *, attempt: int) -> bool:
+        self.validate()
+        RelayFailureKind(failure)
+        if failure not in {RelayFailureKind.RATE_LIMITED, RelayFailureKind.NETWORK_ERROR}:
+            return False
+        return 0 <= attempt < self.max_attempts
+
+    def delay_ms(self, *, attempt: int) -> int:
+        self.validate()
+        if attempt < 0:
+            raise ValueError("attempt must be non-negative")
+        delay = self.initial_backoff_ms * (2**attempt)
+        return min(delay, self.max_backoff_ms)
+
+
 @dataclass(frozen=True)
 class TreasureEpochContract:
     epoch_id: str

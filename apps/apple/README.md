@@ -26,10 +26,12 @@ Current scaffold:
 - `SensorCalibrationLog.swift`: privacy-safe CSV schema compatible with simulator calibration.
 - `StationaryRelayContract.swift`: stationary pairing payload, endpoint, ingest payload schema.
 - `StationaryRelayClient.swift`: authenticated URLSession POST relay with 202/401/429/network handling.
+- `StationaryRelayOutbox.swift`: bounded local retry queue for rate limit and network failures.
 
 Relay client notes:
 
 - `202` accepted and duplicate responses are success paths.
 - `401` requires re-pairing.
 - `429` requires backoff, not immediate retry loops.
+- Network failures and `429` should be stored in the local outbox with bounded retries.
 - Exact location traces and raw Bluetooth identifiers must not be encoded in payloads.

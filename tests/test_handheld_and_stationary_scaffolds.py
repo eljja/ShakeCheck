@@ -19,6 +19,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/android/app/src/main/java/io/shakecheck/android/network/HandheldServerState.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayContract.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayClient.kt",
+            "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayOutbox.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/treasure/BlindTreasureMatcher.kt",
             "apps/android/app/src/main/java/io/shakecheck/android/logs/SensorLogExporter.kt",
         ]
@@ -35,6 +36,7 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
             "apps/apple/ShakeCheckApple/Services/SensorCalibrationLog.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift",
             "apps/apple/ShakeCheckApple/Services/StationaryRelayClient.swift",
+            "apps/apple/ShakeCheckApple/Services/StationaryRelayOutbox.swift",
             "apps/apple/ShakeCheckApple/Views/HuntDashboardView.swift",
         ]
         for relative in required:
@@ -106,6 +108,17 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("NETWORK_ERROR", source)
         self.assertIn("shouldRetry", source)
 
+    def test_android_relay_outbox_bounds_retry_queue(self) -> None:
+        source = (
+            ROOT / "apps/android/app/src/main/java/io/shakecheck/android/network/StationaryRelayOutbox.kt"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("maxQueueSize", source)
+        self.assertIn("maxAttempts", source)
+        self.assertIn("RATE_LIMITED", source)
+        self.assertIn("NETWORK_ERROR", source)
+        self.assertIn("removeFirst", source)
+
     def test_apple_relay_contract_declares_pairing_header(self) -> None:
         source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayContract.swift").read_text(
             encoding="utf-8"
@@ -132,6 +145,17 @@ class HandheldAndStationaryScaffoldTests(unittest.TestCase):
         self.assertIn("unauthorized", source)
         self.assertIn("networkError", source)
         self.assertIn("shouldRetry", source)
+
+    def test_apple_relay_outbox_bounds_retry_queue(self) -> None:
+        source = (ROOT / "apps/apple/ShakeCheckApple/Services/StationaryRelayOutbox.swift").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("maxQueueSize", source)
+        self.assertIn("maxAttempts", source)
+        self.assertIn("rateLimited", source)
+        self.assertIn("networkError", source)
+        self.assertIn("removeFirst", source)
 
 
 if __name__ == "__main__":

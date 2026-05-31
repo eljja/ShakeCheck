@@ -17,7 +17,15 @@ from .models import (
     PublicProofEnvelope,
     ShakeIntent,
 )
-from .app_protocol import AppNodeManifest, AppRole, NodeMode, TreasureEpochContract, default_manifest
+from .app_protocol import (
+    AppNodeManifest,
+    AppRole,
+    NodeMode,
+    RelayFailureKind,
+    RelayRetryPolicy,
+    TreasureEpochContract,
+    default_manifest,
+)
 from .decision import Decision, RiskPolicy, decide_receipt
 from .envelope import build_public_envelope, public_envelope_dict
 from .context import ContextPolicy, RawObservation, assert_public_context_safe, summarize_observation
@@ -47,6 +55,8 @@ __all__ = [
     "PaymentStatus",
     "PhysicalAssurance",
     "PublicProofEnvelope",
+    "RelayFailureKind",
+    "RelayRetryPolicy",
     "ShakeIntent",
     "TreasureEpochContract",
     "PaymentStateMachine",
